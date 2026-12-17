@@ -1,0 +1,41 @@
+# คู่มือการตั้งค่า Supabase & Google OAuth (MacroLens)
+
+ทำตาม 4 ขั้นตอนนี้เพื่อเปิดใช้งานฐานข้อมูล, Storage, โควตา AI และ Google Login ครับ
+
+---
+
+## 1. สร้างโปรเจกต์บน Supabase
+1. ไปที่ [supabase.com](https://supabase.com) → **New Project**
+2. ตั้งชื่อโปรเจกต์ (เช่น `macrolens`) และเลือก Region เป็น **Southeast Asia (Singapore)** เพื่อความเร็วสูงสุดในไทย
+
+---
+
+## 2. รัน SQL Migration (`001_init.sql`)
+1. เปิดเมนู **SQL Editor** ใน Supabase Dashboard
+2. คัดลอกเนื้อหาทั้งหมดจากไฟล์ `supabase/migrations/001_init.sql` มาวางแล้วกด **Run**
+3. ระบบจะสร้าง:
+   * ตาราง `user_profiles`, `food_logs`, `body_metrics` พร้อม **Row Level Security (RLS)**
+   * Trigger `handle_new_user()` (สร้าง profile อัตโนมัติเมื่อผู้ใช้ล็อกอินครั้งแรก)
+   * Trigger `protect_user_profile_privileged_columns()` (กันไม่ให้ Client แก้ `role` หรือรีเซ็ตโควตาเอง)
+   * RPC `reserve_ai_quota` และ `refund_ai_quota` แบบ Atomic (รีเซ็ตเที่ยงคืนเวลา `Asia/Bangkok`)
+   * Private Storage Bucket ชื่อ `food-images` พร้อม Policy แยกโฟลเดอร์ตาม `user_id`
+
+---
+
+## 3. เปิดใช้งาน Google OAuth
+1. ใน Google Cloud Console → **APIs & Services → Credentials → Create OAuth client ID (Web application)**
+   * **Authorized redirect URIs:** ใส่ Callback URL ของ Supabase (ดูได้จาก Supabase Dashboard → Authentication → Providers → Google) รูปแบบ `https://<project-ref>.supabase.co/auth/v1/callback`
+2. ใน Supabase Dashboard → **Authentication → Providers → Google**:
+   * เปิด **Enable Sign in with Google** แล้วใส่ **Client ID** และ **Client Secret**
+3. ใน Supabase Dashboard → **Authentication → URL Configuration**:
+   * **Site URL:** `http://localhost:3000` (หรือ URL ของ Vercel ตอน Deploy)
+   * **Redirect URLs:** เพิ่ม `http://localhost:3000/auth/callback` และ `https://<your-app>.vercel.app/auth/callback`
+
+---
+
+## 4. สร้างไฟล์ `.env.local`
+คัดลอก `.env.example` เป็น `.env.local` แล้วเติมค่าให้ครบ:
+* `NEXT_PUBLIC_SUPABASE_URL` และ `NEXT_PUBLIC_SUPABASE_ANON_KEY` (จาก **Project Settings → API**)
+* `SUPABASE_SERVICE_ROLE_KEY` (ใช้ฝั่ง Server เท่านั้น ห้ามใส่ `NEXT_PUBLIC_`)
+* `GEMINI_API_KEY` (จาก Google AI Studio — จะเริ่มใช้ใน Phase 2)
+* `ADMIN_EMAIL` (อีเมล Google ของคุณสำหรับรับสิทธิ์ `admin` Unlimited อัตโนมัติเมื่อล็อกอิน)

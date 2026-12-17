@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+/*
+ * MacroLens — 17 True Graphite Monochrome Design Tokens
+ * Synced 1:1 with design/macrolens-demo.figcraft (Variables Collection: Theme)
+ */
+:root {
+  --bg-canvas: #F6F6F7;
+  --bg-surface: #FFFFFF;
+  --bg-surface-elevated: #ECECEF;
+  --border-subtle: #E2E2E6;
+  --border-accent: #B4B4BE;
+  --text-primary: #111113;
+  --text-secondary: #52525B;
+  --text-muted: #71717A;
+  --text-on-accent: #FFFFFF;
+  --accent-primary: #111113;
+  --accent-primary-soft: #E8E8EC;
+  --accent-teal: #2D6A4F;
+  --accent-teal-soft: #E6F4EC;
+  --accent-amber: #B07818;
+  --accent-amber-soft: #FBF3E4;
+  --accent-rose: #B83B3B;
+  --accent-rose-soft: #FCEAEA;
+}
+
+.dark {
+  --bg-canvas: #09090B;
+  --bg-surface: #121215;
+  --bg-surface-elevated: #1C1C20;
+  --border-subtle: #26262B;
+  --border-accent: #46464F;
+  --text-primary: #F5F5F7;
+  --text-secondary: #A1A1AA;
+  --text-muted: #71717A;
+  --text-on-accent: #09090B;
+  --accent-primary: #F5F5F7;
+  --accent-primary-soft: #1F1F24;
+  --accent-teal: #52B788;
+  --accent-teal-soft: #13261E;
+  --accent-amber: #D49A3A;
+  --accent-amber-soft: #261E11;
+  --accent-rose: #D96B6B;
+  --accent-rose-soft: #281617;
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-surface-elevated: var(--bg-surface-elevated);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-accent: var(--border-accent);
+  --color-ink-primary: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-muted: var(--text-muted);
+  --color-on-accent: var(--text-on-accent);
+  --color-accent: var(--accent-primary);
+  --color-accent-soft: var(--accent-primary-soft);
+  --color-teal: var(--accent-teal);
+  --color-teal-soft: var(--accent-teal-soft);
+  --color-amber: var(--accent-amber);
+  --color-amber-soft: var(--accent-amber-soft);
+  --color-rose: var(--accent-rose);
+  --color-rose-soft: var(--accent-rose-soft);
+
+  --font-sans: var(--font-noto-sans-thai), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-inter), ui-monospace, SFMono-Regular, monospace;
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.tnum {
+  font-family: var(--font-inter), var(--font-noto-sans-thai), sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
