@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Next.js / Build
+.next/
+out/
+build/
+coverage/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment variables
+.env*
+!.env.example
+
+# FigCraft temporary scripts
+design/.tmp-*.json
+
+# OS
+.DS_Store
+Thumbs.db
