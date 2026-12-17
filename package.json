@@ -12,8 +12,10 @@
     "design:build": "node scripts/build-figcraft-demo.mjs"
   },
   "dependencies": {
+    "@google/genai": "latest",
     "@supabase/ssr": "latest",
     "@supabase/supabase-js": "latest",
+    "exifr": "latest",
     "lucide-react": "latest",
     "next": "latest",
     "next-themes": "latest",

@@ -22,3 +22,8 @@ export function getAdminEmail(): string | null {
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   return email ? email : null;
 }
+
+export function getGeminiApiKey(): string | null {
+  const key = process.env.GEMINI_API_KEY?.trim();
+  return key ? key : null;
+}
