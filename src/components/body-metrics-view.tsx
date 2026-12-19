@@ -1,0 +1,265 @@
+"use client";
+
+import { Trash2 } from "lucide-react";
+import { useState } from "react";
+import { AppShell } from "@/components/app-shell";
+import { formatThaiShortDate } from "@/lib/ui-format";
+import type { BodyMetric } from "@/types/database";
+
+interface BodyMetricsViewProps {
+  todayKey: string;
+  initialMetrics: BodyMetric[];
+}
+
+export function BodyMetricsView({
+  todayKey,
+  initialMetrics,
+}: BodyMetricsViewProps) {
+  const [metrics, setMetrics] = useState<BodyMetric[]>(initialMetrics);
+  const [recordedDate, setRecordedDate] = useState(todayKey);
+  const [weightKg, setWeightKg] = useState(
+    initialMetrics[0]?.weight_kg ? String(initialMetrics[0].weight_kg) : ""
+  );
+  const [bodyFatPct, setBodyFatPct] = useState("");
+  const [muscleMassKg, setMuscleMassKg] = useState("");
+  const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const latest = metrics[0] ?? null;
+  const previous = metrics[1] ?? null;
+  const weightDelta =
+    latest && previous
+      ? Math.round((latest.weight_kg - previous.weight_kg) * 100) / 100
+      : null;
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const w = Number(weightKg);
+    if (!Number.isFinite(w) || w <= 0 || saving) return;
+
+    setSaving(true);
+    setError(null);
+
+    try {
+      const res = await fetch("/api/body-metrics", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          recorded_date: recordedDate,
+          weight_kg: w,
+          body_fat_pct: bodyFatPct.trim() ? Number(bodyFatPct) : null,
+          muscle_mass_kg: muscleMassKg.trim() ? Number(muscleMassKg) : null,
+          note: note.trim() || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setError(data.error ?? "บันทึกข้อมูลไม่สำเร็จ");
+        return;
+      }
+
+      const saved = data.metric as BodyMetric;
+      setMetrics((prev) => {
+        const filtered = prev.filter(
+          (m) => m.recorded_date !== saved.recorded_date
+        );
+        return [saved, ...filtered].sort((a, b) =>
+          b.recorded_date.localeCompare(a.recorded_date)
+        );
+      });
+      setBodyFatPct("");
+      setMuscleMassKg("");
+      setNote("");
+    } catch {
+      setError("เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete(id: string) {
+    const res = await fetch(`/api/body-metrics/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      setMetrics((prev) => prev.filter((m) => m.id !== id));
+    }
+  }
+
+  return (
+    <AppShell>
+      {/* Header */}
+      <header className="flex h-9 items-center justify-between">
+        <h1 className="text-lg font-bold text-ink-primary">สัดส่วนร่างกาย</h1>
+        <span className="tnum text-xs font-semibold text-ink-secondary">
+          {metrics.length} รายการ
+        </span>
+      </header>
+
+      {/* Latest Summary Card */}
+      <section className="flex items-start justify-between rounded-[18px] border border-border-subtle bg-surface p-4">
+        <div className="space-y-1">
+          <p className="text-[11px] text-ink-secondary">น้ำหนักล่าสุด</p>
+          <p className="tnum text-2xl font-bold text-ink-primary">
+            {latest ? `${latest.weight_kg} kg` : "—"}
+          </p>
+          {weightDelta !== null && (
+            <p
+              className={`tnum text-[11px] font-semibold ${
+                weightDelta <= 0 ? "text-teal" : "text-amber"
+              }`}
+            >
+              {weightDelta > 0 ? `+${weightDelta}` : weightDelta} kg เทียบครั้งก่อน
+            </p>
+          )}
+        </div>
+        <div className="space-y-1 text-right">
+          <p className="text-[11px] text-ink-secondary">Lean Mass (อัตโนมัติ)</p>
+          <p className="tnum text-2xl font-bold text-ink-primary">
+            {latest?.lean_mass_kg != null ? `${latest.lean_mass_kg} kg` : "—"}
+          </p>
+          <p className="tnum text-[11px] text-ink-muted">
+            {latest?.body_fat_pct != null ? `Fat ${latest.body_fat_pct}%` : "Fat —"}
+            {latest?.muscle_mass_kg != null
+              ? ` · กล้าม ${latest.muscle_mass_kg}`
+              : ""}
+          </p>
+        </div>
+      </section>
+
+      {/* Input Form */}
+      <section className="rounded-2xl border border-border-subtle bg-surface p-4">
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[13px] font-bold text-ink-primary">
+              บันทึกค่าวัด
+            </h2>
+            <input
+              type="date"
+              value={recordedDate}
+              onChange={(e) => setRecordedDate(e.target.value)}
+              className="tnum rounded-lg border border-border-subtle bg-surface-elevated px-2 py-1 text-xs font-semibold text-ink-primary outline-none"
+            />
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            <label className="rounded-[10px] border border-border-accent bg-surface-elevated p-2.5">
+              <span className="block text-[10px] font-semibold text-ink-primary">
+                น้ำหนัก (kg) *
+              </span>
+              <input
+                type="number"
+                step="0.1"
+                min={1}
+                required
+                value={weightKg}
+                onChange={(e) => setWeightKg(e.target.value)}
+                placeholder="71.4"
+                className="tnum mt-1 w-full bg-transparent text-[15px] font-bold text-ink-primary outline-none"
+              />
+            </label>
+            <label className="rounded-[10px] border border-border-subtle bg-surface-elevated p-2.5">
+              <span className="block text-[10px] text-ink-muted">
+                % ไขมัน (ไม่บังคับ)
+              </span>
+              <input
+                type="number"
+                step="0.1"
+                min={0}
+                max={100}
+                value={bodyFatPct}
+                onChange={(e) => setBodyFatPct(e.target.value)}
+                placeholder="17.8"
+                className="tnum mt-1 w-full bg-transparent text-[15px] font-semibold text-ink-primary outline-none"
+              />
+            </label>
+            <label className="rounded-[10px] border border-border-subtle bg-surface-elevated p-2.5">
+              <span className="block text-[10px] text-ink-muted">
+                กล้ามเนื้อ (ไม่บังคับ)
+              </span>
+              <input
+                type="number"
+                step="0.1"
+                min={0}
+                value={muscleMassKg}
+                onChange={(e) => setMuscleMassKg(e.target.value)}
+                placeholder="33.2"
+                className="tnum mt-1 w-full bg-transparent text-[15px] font-semibold text-ink-primary outline-none"
+              />
+            </label>
+          </div>
+
+          <input
+            type="text"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="หมายเหตุ (เช่น หลังวันบุฟเฟ่ต์)"
+            className="h-9 w-full rounded-[10px] border border-border-subtle bg-surface-elevated px-3 text-xs text-ink-primary placeholder:text-ink-muted outline-none"
+          />
+
+          {error && (
+            <p className="text-xs text-rose">{error}</p>
+          )}
+
+          <button
+            type="submit"
+            disabled={saving}
+            className="h-10 w-full rounded-xl bg-accent text-[13px] font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:opacity-45"
+          >
+            {saving ? "กำลังบันทึก..." : "บันทึกสัดส่วนวันนี้"}
+          </button>
+        </form>
+      </section>
+
+      {/* Borderless Hairline History Table */}
+      <section className="pt-1">
+        <h2 className="mb-1 text-[13px] font-bold text-ink-primary">
+          ประวัติการวัด (กรอกแค่น้ำหนักได้)
+        </h2>
+
+        <div className="grid grid-cols-[72px_1fr_56px_72px_28px] items-center border-b border-border-subtle py-2 text-[11px] font-medium text-ink-muted">
+          <span>วันที่</span>
+          <span className="text-right">น้ำหนัก</span>
+          <span className="text-right">% ไขมัน</span>
+          <span className="text-right">Lean Mass</span>
+          <span />
+        </div>
+
+        {metrics.length === 0 ? (
+          <p className="py-6 text-center text-xs text-ink-muted">
+            ยังไม่มีประวัติการวัดสัดส่วน
+          </p>
+        ) : (
+          <div className="divide-y divide-border-subtle">
+            {metrics.map((m) => (
+              <div
+                key={m.id}
+                className="grid grid-cols-[72px_1fr_56px_72px_28px] items-center py-2.5 text-xs"
+              >
+                <span className="tnum text-ink-secondary">
+                  {formatThaiShortDate(m.recorded_date)}
+                </span>
+                <span className="tnum text-right font-bold text-ink-primary">
+                  {m.weight_kg} kg
+                </span>
+                <span className="tnum text-right text-ink-secondary">
+                  {m.body_fat_pct != null ? `${m.body_fat_pct}%` : "—"}
+                </span>
+                <span className="tnum text-right font-semibold text-ink-primary">
+                  {m.lean_mass_kg != null ? `${m.lean_mass_kg} kg` : "—"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(m.id)}
+                  aria-label="ลบรายการ"
+                  className="flex justify-end text-ink-muted hover:text-rose"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </AppShell>
+  );
+}

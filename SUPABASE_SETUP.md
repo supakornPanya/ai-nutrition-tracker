@@ -24,8 +24,8 @@
 
 ## 3. เปิดใช้งาน Google OAuth
 1. ใน Google Cloud Console → **APIs & Services → Credentials → Create OAuth client ID (Web application)**
-   * **Authorized redirect URIs:** ใส่ Callback URL ของ Supabase (ดูได้จาก Supabase Dashboard → Authentication → Providers → Google) รูปแบบ `https://<project-ref>.supabase.co/auth/v1/callback`
-2. ใน Supabase Dashboard → **Authentication → Providers → Google**:
+   * **Authorized redirect URIs:** ใส่ Callback URL ของ Supabase (ดูได้จาก Supabase Dashboard → Authentication → Sign In / Providers → Google) รูปแบบ `https://<project-ref>.supabase.co/auth/v1/callback`
+2. ใน Supabase Dashboard → **Authentication → Sign In / Providers → Google**:
    * เปิด **Enable Sign in with Google** แล้วใส่ **Client ID** และ **Client Secret**
 3. ใน Supabase Dashboard → **Authentication → URL Configuration**:
    * **Site URL:** `http://localhost:3000` (หรือ URL ของ Vercel ตอน Deploy)
