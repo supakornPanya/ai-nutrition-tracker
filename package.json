@@ -15,6 +15,8 @@
     "@google/genai": "latest",
     "@supabase/ssr": "latest",
     "@supabase/supabase-js": "latest",
+    "@zxing/browser": "^0.2.1",
+    "@zxing/library": "^0.23.0",
     "exifr": "latest",
     "lucide-react": "latest",
     "next": "latest",

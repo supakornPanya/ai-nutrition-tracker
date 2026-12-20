@@ -16,7 +16,14 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { FoodLog } from "@/types/database";
 
 const CreateFoodLogSchema = z.object({
-  source: z.enum(["photo_ai", "text_ai", "manual", "quick_add"]),
+  source: z.enum([
+    "photo_ai",
+    "text_ai",
+    "manual",
+    "quick_add",
+    "barcode",
+    "label_ai",
+  ]),
   menu_name: z.string().trim().min(1).max(200),
   meal_type: z.enum(["Normal", "Buffet"]).default("Normal"),
   kcal: z.number().int().min(0).max(20000),

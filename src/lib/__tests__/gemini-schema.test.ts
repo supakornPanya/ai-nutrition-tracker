@@ -82,6 +82,14 @@ describe("gemini-schema", () => {
         textPrompt: "อกไก่เซเว่น 1 ชิ้น",
       }).success
     ).toBe(true);
+
+    expect(
+      AnalyzeFoodRequestSchema.safeParse({
+        mode: "label",
+        imageBase64: "abc",
+        mimeType: "image/webp",
+      }).success
+    ).toBe(true);
   });
 
   it("includes user note as prompt context", () => {

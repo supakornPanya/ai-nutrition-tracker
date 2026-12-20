@@ -29,7 +29,7 @@ export type FoodAnalysisOutput = z.infer<typeof FoodAnalysisOutputSchema>;
 
 export const AnalyzeFoodRequestSchema = z
   .object({
-    mode: z.enum(["photo", "text"]),
+    mode: z.enum(["photo", "text", "label"]),
     imageBase64: z.string().optional(),
     mimeType: z.enum(["image/webp", "image/jpeg"]).optional(),
     textPrompt: z.string().max(500).optional(),
@@ -42,7 +42,7 @@ export const AnalyzeFoodRequestSchema = z
   .superRefine((val, ctx) => {
     if (val.isBuffetPrechecked) return;
 
-    if (val.mode === "photo") {
+    if (val.mode === "photo" || val.mode === "label") {
       if (!val.imageBase64 || val.imageBase64.trim().length === 0) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -97,8 +97,40 @@ export function stripJsonCodeFences(raw: string): string {
   return trimmed;
 }
 
+export function buildNutritionLabelSystemPrompt(): string {
+  return [
+    "คุณคือผู้เชี่ยวชาญด้านการอ่านฉลากโภชนาการ (Nutrition Facts) ทั้งภาษาไทยและภาษาอังกฤษ ตอบกลับเป็น JSON ตามสคีมาเท่านั้น",
+    "1) ตรวจสอบว่าภาพเป็นฉลากโภชนาการหรือบรรจุภัณฑ์อาหาร/เครื่องดื่มจริงหรือไม่: หากไม่ใช่ให้ตั้ง is_food = false และใส่ตัวเลขทั้งหมดเป็น 0",
+    "2) อ่านค่าต่อ 1 หน่วยบริโภค (1 Serving) ให้แม่นยำ: พลังงาน (kcal), โปรตีน (protein_g), คาร์โบไฮเดรต (carb_g), และไขมัน (fat_g)",
+    "3) ใส่ 1 รายการใน breakdown แทนค่าต่อ 1 หน่วยบริโภค พร้อมระบุปริมาณต่อ 1 หน่วยบริโภคใน portion (เช่น '1 ซอง (45 กรัม)' หรือ '1 ขวด (350 มล.)')",
+    "4) ตั้ง meal_type = 'Normal' และตั้ง menu_name เป็นชื่อสินค้า/อาหารภาษาไทยที่อ่านง่าย (หากไม่เห็นชื่อสินค้าให้ตั้งจากประเภทอาหารบนฉลาก)",
+    "5) อธิบายใน ai_explanation เป็นภาษาไทย 1 ย่อหน้ากระชับ: ระบุขนาด 1 หน่วยบริโภค จำนวนหน่วยบริโภคต่อบรรจุภัณฑ์ (เช่น กินทั้งซองต้องคูณ 2) และจุดเด่นทางโภชนาการที่อ่านได้จากฉลาก",
+  ].join("\n");
+}
+
+export function buildFixFoodSystemPrompt(): string {
+  return [
+    "คุณคือผู้เชี่ยวชาญด้านโภชนาการ ปรับปรุงผลวิเคราะห์อาหาร JSON เดิมตามคำสั่งแก้ไขของผู้ใช้ แล้วตอบกลับเป็น JSON ตามสคีมาเท่านั้น",
+    "1) แก้ไข ปรับปริมาณ เพิ่ม หรือตัดส่วนประกอบใน breakdown เฉพาะตามที่ผู้ใช้ร้องขอ ส่วนรายการที่ผู้ใช้ไม่ได้สั่งแก้ให้คงไว้ใกล้เคียงเดิม",
+    "2) คำนวณผลรวม kcal (จำนวนเต็ม), protein_g, carb_g, fat_g ใหม่ให้ตรงกับ breakdown ที่อัปเดตแล้ว",
+    "3) อัปเดต menu_name และ ai_explanation (1 ย่อหน้าสั้นภาษาไทย) ให้สอดคล้องกับการแก้ไขล่าสุด",
+    "4) ตั้ง is_food = true เสมอสำหรับการปรับแก้รายการอาหาร",
+  ].join("\n");
+}
+
+export function buildFixFoodUserPrompt(input: {
+  currentAnalysis: FoodAnalysisOutput;
+  instruction: string;
+}): string {
+  return [
+    `ข้อมูลโภชนาการปัจจุบัน (JSON):\n${JSON.stringify(input.currentAnalysis)}`,
+    `คำสั่งแก้ไขจากผู้ใช้: ${input.instruction.trim()}`,
+    "กรุณาปรับข้อมูล JSON ใหม่ให้ตรงตามคำสั่งแก้ไขของผู้ใช้",
+  ].join("\n\n");
+}
+
 export function buildNutritionUserPrompt(input: {
-  mode: "photo" | "text";
+  mode: "photo" | "text" | "label";
   textPrompt?: string;
   note?: string;
 }): string {
@@ -106,6 +138,10 @@ export function buildNutritionUserPrompt(input: {
 
   if (input.mode === "text" && input.textPrompt?.trim()) {
     parts.push(`รายการอาหารที่ผู้ใช้ระบุ: ${input.textPrompt.trim()}`);
+  } else if (input.mode === "label") {
+    parts.push(
+      "กรุณาอ่านตารางข้อมูลโภชนาการ (Nutrition Facts) จากภาพนี้และสรุปค่าต่อ 1 หน่วยบริโภคเป็นภาษาไทย"
+    );
   } else {
     parts.push("กรุณาวิเคราะห์อาหารจากรูปภาพนี้และประเมินสารอาหารเป็นภาษาไทย");
   }

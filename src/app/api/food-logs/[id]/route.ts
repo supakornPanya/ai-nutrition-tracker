@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireApiUser } from "@/lib/api-auth";
 import { shouldDeleteStorageObject } from "@/lib/dedup";
+import { FoodBreakdownItemSchema } from "@/lib/gemini-schema";
 import type { FoodLog } from "@/types/database";
 
 const UpdateFoodLogSchema = z.object({
@@ -11,6 +12,7 @@ const UpdateFoodLogSchema = z.object({
   protein_g: z.number().min(0).max(1000).optional(),
   carb_g: z.number().min(0).max(2000).optional(),
   fat_g: z.number().min(0).max(1000).optional(),
+  breakdown: z.array(FoodBreakdownItemSchema).nullable().optional(),
   eaten_at: z.string().datetime({ offset: true }).optional(),
   eaten_at_source: z.enum(["image_exif", "upload_now", "manual"]).optional(),
   is_favorite: z.boolean().optional(),

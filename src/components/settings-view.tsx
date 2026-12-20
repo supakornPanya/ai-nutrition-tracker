@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, KeyRound, PlugZap, Trash2 } from "lucide-react";
+import { CheckCircle2, Download, KeyRound, PlugZap, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -82,6 +82,15 @@ export function SettingsView({
     ok: boolean;
     text: string;
   } | null>(null);
+  const [exportFrom, setExportFrom] = useState("");
+  const [exportTo, setExportTo] = useState("");
+
+  const buildExportUrl = (format: "csv" | "json", scope: "all" | "food" | "body") => {
+    const params = new URLSearchParams({ format, scope });
+    if (exportFrom) params.set("from", exportFrom);
+    if (exportTo) params.set("to", exportTo);
+    return `/api/export?${params.toString()}`;
+  };
 
   const quota = getQuotaDisplay(initialProfile);
   const currentProviderInfo = AI_PROVIDER_CATALOG[aiProvider];
@@ -654,6 +663,62 @@ export function SettingsView({
           {saving ? "กำลังบันทึก..." : "บันทึกการตั้งค่าเป้าหมาย"}
         </button>
       </form>
+
+      {/* Export Backup (CSV / JSON) */}
+      <section className="space-y-2 pt-1">
+        <h2 className="text-[13px] font-bold text-ink-primary">
+          สำรองและส่งออกข้อมูล (Export)
+        </h2>
+        <div className="space-y-3 rounded-[14px] border border-border-subtle bg-surface p-3.5">
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block">
+              <span className="mb-1 block text-[10px] text-ink-muted">
+                จากวันที่ (ไม่บังคับ)
+              </span>
+              <input
+                type="date"
+                value={exportFrom}
+                onChange={(e) => setExportFrom(e.target.value)}
+                className="tnum h-9 w-full rounded-[10px] border border-border-subtle bg-surface-elevated px-2.5 text-xs text-ink-primary outline-none"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-[10px] text-ink-muted">
+                ถึงวันที่ (ไม่บังคับ)
+              </span>
+              <input
+                type="date"
+                value={exportTo}
+                onChange={(e) => setExportTo(e.target.value)}
+                className="tnum h-9 w-full rounded-[10px] border border-border-subtle bg-surface-elevated px-2.5 text-xs text-ink-primary outline-none"
+              />
+            </label>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <a
+              href={buildExportUrl("csv", "food")}
+              className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-border-subtle bg-surface-elevated text-[11px] font-semibold text-ink-primary hover:border-border-accent"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>CSV อาหาร (Excel)</span>
+            </a>
+            <a
+              href={buildExportUrl("csv", "body")}
+              className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-border-subtle bg-surface-elevated text-[11px] font-semibold text-ink-primary hover:border-border-accent"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>CSV สัดส่วน (Excel)</span>
+            </a>
+          </div>
+          <a
+            href={buildExportUrl("json", "all")}
+            className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-accent text-xs font-semibold text-on-accent transition-opacity hover:opacity-90"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>ดาวน์โหลด JSON สำรองข้อมูลทั้งหมด</span>
+          </a>
+        </div>
+      </section>
 
       {/* Theme Switcher */}
       <section className="space-y-2 pt-1">

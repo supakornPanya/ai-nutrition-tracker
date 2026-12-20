@@ -1,6 +1,12 @@
 export type UserRole = "admin" | "user";
 export type ThemePreference = "system" | "light" | "dark";
-export type FoodSource = "photo_ai" | "text_ai" | "manual" | "quick_add";
+export type FoodSource =
+  | "photo_ai"
+  | "text_ai"
+  | "manual"
+  | "quick_add"
+  | "barcode"
+  | "label_ai";
 export type MealType = "Normal" | "Buffet";
 export type AiProvider = "gemini" | "openai" | "anthropic";
 export type EatenAtSource = "image_exif" | "upload_now" | "manual";

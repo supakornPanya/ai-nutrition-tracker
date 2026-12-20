@@ -10,12 +10,13 @@
 
 ---
 
-## 2. รัน SQL Migration (`001_init.sql`, `002_multi_ai_and_food_details.sql`, `003_table_grants.sql`)
+## 2. รัน SQL Migration (`001_init.sql` ถึง `004_barcode_and_label_source.sql`)
 1. เปิดเมนู **SQL Editor** ใน Supabase Dashboard
 2. คัดลอกเนื้อหาทั้งหมดจากไฟล์ `supabase/migrations/001_init.sql` มาวางแล้วกด **Run**
 3. คัดลอกเนื้อหาทั้งหมดจากไฟล์ `supabase/migrations/002_multi_ai_and_food_details.sql` มาวางแล้วกด **Run**
 4. คัดลอกเนื้อหาทั้งหมดจากไฟล์ `supabase/migrations/003_table_grants.sql` มาวางแล้วกด **Run** (กำหนดสิทธิ์ `GRANT` ให้ `authenticated` และ `service_role` บนตารางทั้งหมด)
-5. ระบบจะสร้าง:
+5. คัดลอกเนื้อหาทั้งหมดจากไฟล์ `supabase/migrations/004_barcode_and_label_source.sql` มาวางแล้วกด **Run** (รองรับ `barcode` และ `label_ai` ใน `food_logs.source`)
+6. ระบบจะสร้าง:
    * ตาราง `user_profiles`, `food_logs`, `body_metrics`, `user_ai_keys`, `system_ai_daily_usage` พร้อม **Row Level Security (RLS)**
    * Trigger `handle_new_user()` (สร้าง profile อัตโนมัติเมื่อผู้ใช้ล็อกอินครั้งแรก)
    * Trigger `protect_user_profile_privileged_columns()` (กันไม่ให้ Client แก้ `role` หรือรีเซ็ตโควตาเอง)

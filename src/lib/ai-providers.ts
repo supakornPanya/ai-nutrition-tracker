@@ -1,5 +1,12 @@
-import { analyzeFoodWithGemini, testGeminiConnection } from "@/lib/gemini";
 import {
+  analyzeFoodWithGemini,
+  refineFoodWithGemini,
+  testGeminiConnection,
+} from "@/lib/gemini";
+import {
+  buildFixFoodSystemPrompt,
+  buildFixFoodUserPrompt,
+  buildNutritionLabelSystemPrompt,
   buildNutritionSystemPrompt,
   buildNutritionUserPrompt,
   FoodAnalysisOutputSchema,
@@ -15,7 +22,7 @@ export interface AiProviderRuntimeConfig {
 }
 
 export interface AnalyzeFoodAiInput {
-  mode: "photo" | "text";
+  mode: "photo" | "text" | "label";
   imageBase64?: string;
   mimeType?: "image/webp" | "image/jpeg";
   textPrompt?: string;
@@ -82,7 +89,11 @@ async function analyzeWithOpenAi(
     | { type: "image_url"; image_url: { url: string; detail: "high" | "auto" } }
   > = [{ type: "text", text: userPrompt }];
 
-  if (input.mode === "photo" && input.imageBase64 && input.mimeType) {
+  if (
+    (input.mode === "photo" || input.mode === "label") &&
+    input.imageBase64 &&
+    input.mimeType
+  ) {
     userContent.push({
       type: "image_url",
       image_url: {
@@ -91,6 +102,11 @@ async function analyzeWithOpenAi(
       },
     });
   }
+
+  const systemPrompt =
+    input.mode === "label"
+      ? buildNutritionLabelSystemPrompt()
+      : buildNutritionSystemPrompt();
 
   const res = await fetchImpl("https://api.openai.com/v1/chat/completions", {
     method: "POST",
@@ -102,7 +118,7 @@ async function analyzeWithOpenAi(
       model: config.model,
       temperature: 0.2,
       messages: [
-        { role: "system", content: buildNutritionSystemPrompt() },
+        { role: "system", content: systemPrompt },
         { role: "user", content: userContent },
       ],
       response_format: {
@@ -156,7 +172,11 @@ async function analyzeWithAnthropic(
     | { type: "text"; text: string }
   > = [];
 
-  if (input.mode === "photo" && input.imageBase64 && input.mimeType) {
+  if (
+    (input.mode === "photo" || input.mode === "label") &&
+    input.imageBase64 &&
+    input.mimeType
+  ) {
     userContent.push({
       type: "image",
       source: {
@@ -167,6 +187,11 @@ async function analyzeWithAnthropic(
     });
   }
   userContent.push({ type: "text", text: userPrompt });
+
+  const systemPrompt =
+    input.mode === "label"
+      ? buildNutritionLabelSystemPrompt()
+      : buildNutritionSystemPrompt();
 
   const res = await fetchImpl("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -179,7 +204,7 @@ async function analyzeWithAnthropic(
       model: config.model,
       max_tokens: 1200,
       temperature: 0.2,
-      system: buildNutritionSystemPrompt(),
+      system: systemPrompt,
       messages: [{ role: "user", content: userContent }],
     }),
   });
@@ -218,6 +243,93 @@ export async function analyzeFoodWithProvider(
     case "anthropic":
       return analyzeWithAnthropic(config, input, fetchImpl);
   }
+}
+
+export async function refineFoodWithProvider(
+  config: AiProviderRuntimeConfig,
+  input: { currentAnalysis: FoodAnalysisOutput; instruction: string },
+  fetchImpl: typeof fetch = fetch
+): Promise<FoodAnalysisOutput> {
+  if (config.provider === "gemini") {
+    return refineFoodWithGemini(input, {
+      apiKey: config.apiKey,
+      model: config.model,
+    });
+  }
+
+  const userPrompt = buildFixFoodUserPrompt(input);
+
+  if (config.provider === "openai") {
+    const res = await fetchImpl("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${config.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: config.model,
+        temperature: 0.2,
+        messages: [
+          { role: "system", content: buildFixFoodSystemPrompt() },
+          { role: "user", content: userPrompt },
+        ],
+        response_format: {
+          type: "json_schema",
+          json_schema: {
+            name: "food_analysis",
+            strict: true,
+            schema: OPENAI_RESPONSE_JSON_SCHEMA,
+          },
+        },
+      }),
+    });
+    if (!res.ok) {
+      const bodyText = await res.text().catch(() => "");
+      throw new Error(`OpenAI API ${res.status}: ${bodyText.slice(0, 400)}`);
+    }
+    const payload = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string | null } }>;
+    };
+    const rawText = payload.choices?.[0]?.message?.content;
+    if (!rawText) throw new Error("OpenAI returned an empty response");
+    return FoodAnalysisOutputSchema.parse(
+      JSON.parse(stripJsonCodeFences(rawText))
+    );
+  }
+
+  const res = await fetchImpl("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": config.apiKey,
+      "anthropic-version": "2023-06-01",
+    },
+    body: JSON.stringify({
+      model: config.model,
+      max_tokens: 1200,
+      temperature: 0.2,
+      system: buildFixFoodSystemPrompt(),
+      messages: [
+        {
+          role: "user",
+          content: `${userPrompt}\n\nตอบกลับเป็น JSON Object เพียงอย่างเดียว`,
+        },
+      ],
+    }),
+  });
+  if (!res.ok) {
+    const bodyText = await res.text().catch(() => "");
+    throw new Error(`Anthropic API ${res.status}: ${bodyText.slice(0, 400)}`);
+  }
+  const payload = (await res.json()) as {
+    content?: Array<{ type?: string; text?: string }>;
+  };
+  const rawText =
+    payload.content?.find((block) => block.type === "text")?.text ?? "";
+  if (!rawText) throw new Error("Anthropic returned an empty response");
+  return FoodAnalysisOutputSchema.parse(
+    JSON.parse(stripJsonCodeFences(rawText))
+  );
 }
 
 export async function testAiProviderConnection(

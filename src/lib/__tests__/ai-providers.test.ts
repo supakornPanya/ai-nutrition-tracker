@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { analyzeFoodWithProvider } from "@/lib/ai-providers";
+import {
+  analyzeFoodWithProvider,
+  refineFoodWithProvider,
+} from "@/lib/ai-providers";
 
 describe("ai-providers (OpenAI & Anthropic mocked fetch)", () => {
   it("parses OpenAI structured JSON output including ai_explanation", async () => {
@@ -89,5 +92,56 @@ describe("ai-providers (OpenAI & Anthropic mocked fetch)", () => {
 
     expect(out.menu_name).toBe("สลัดอกไก่");
     expect(out.ai_explanation).toContain("อกไก่ย่าง");
+  });
+
+  it("refines existing food analysis via Fix with AI (text-only)", async () => {
+    const mockFetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  is_food: true,
+                  menu_name: "ข้าวกะเพราอกไก่ (ข้าวครึ่งจาน)",
+                  meal_type: "Normal",
+                  kcal: 420,
+                  protein_g: 36,
+                  carb_g: 34,
+                  fat_g: 14,
+                  breakdown: [],
+                  ai_explanation: "ลดข้าวสวยลงครึ่งหนึ่งเหลือ 75 กรัม",
+                  note: "",
+                }),
+              },
+            },
+          ],
+        }),
+        { status: 200 }
+      )
+    );
+
+    const refined = await refineFoodWithProvider(
+      { provider: "openai", model: "gpt-4.1-mini", apiKey: "sk-test" },
+      {
+        currentAnalysis: {
+          is_food: true,
+          menu_name: "ข้าวกะเพราอกไก่",
+          meal_type: "Normal",
+          kcal: 520,
+          protein_g: 38,
+          carb_g: 55,
+          fat_g: 14,
+          breakdown: [],
+          ai_explanation: "",
+          note: "",
+        },
+        instruction: "ข้าวครึ่งจาน",
+      },
+      mockFetch as unknown as typeof fetch
+    );
+
+    expect(refined.kcal).toBe(420);
+    expect(refined.carb_g).toBe(34);
   });
 });

@@ -258,6 +258,7 @@ const ICONS = {
   gear: "M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zm0-3.5v1.5m0 9V14M2 8h1.5m9 0H14M3.8 3.8l1 1m6.4 6.4l1 1m0-8.4l-1 1M4.8 11.2l-1 1",
   plus: "M8 2.5v11M2.5 8h11",
   warn: "M8 2L1.5 13.5h13L8 2zm0 4.5v3.5m0 2h.01",
+  search: "M7 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm3.6-1.4L14 14",
   google: "M13.5 8.1c0-.4 0-.8-.1-1.1H8v2.2h3.1a2.7 2.7 0 0 1-1.2 1.8v1.5h1.9c1.1-1 1.7-2.6 1.7-4.4z",
 };
 
@@ -650,9 +651,24 @@ function buildScreen02DailyLog(x, y, name = "02 Daily Food Log (Home)") {
       sizingV: "fixed",
     }, [
       txt("พฤ. 17 ธ.ค. ▾", { size: 18, weight: 700, color: "text/primary" }),
-      hbox("V2QuotaInline", { gap: 6, crossAlign: "center", sizingH: "hug" }, [
-        ellipse("V2QuotaDot", { width: 6, height: 6, fill: "accent/teal" }),
-        txt("AI 2/3", { size: 12, weight: 600, numeric: true, color: "text/secondary" }),
+      hbox("V2HeaderRight", { gap: 10, crossAlign: "center", sizingH: "hug" }, [
+        hbox("V2QuotaInline", { gap: 6, crossAlign: "center", sizingH: "hug" }, [
+          ellipse("V2QuotaDot", { width: 6, height: 6, fill: "accent/teal" }),
+          txt("AI 2/3", { size: 12, weight: 600, numeric: true, color: "text/secondary" }),
+        ]),
+        hbox("V2SearchBtn", {
+          width: 28,
+          height: 28,
+          fill: "bg/surface",
+          stroke: "border/subtle",
+          radius: 8,
+          mainAlign: "center",
+          crossAlign: "center",
+          sizingH: "fixed",
+          sizingV: "fixed",
+        }, [
+          vec("V2SearchIcon", ICONS.search, { width: 14, height: 14, stroke: "text/primary" }),
+        ]),
       ]),
     ]),
     // 2. Borderless 7-Day Weekly Strip on Canvas
@@ -757,23 +773,26 @@ function buildScreen03AddFood(x, y) {
         ]),
       ]),
       hbox("ChannelTabs", {
-        gap: 4,
+        gap: 3,
         padding: 4,
         fill: "bg/surface-elevated",
         radius: 12,
         sizingH: "fill",
       }, [
-        hbox("TabPhoto", { padding: [7, 8, 7, 8], fill: "accent/primary", radius: 9, mainAlign: "center", sizingH: "fill" }, [
-          txt("รูปภาพ", { size: 11, weight: 700, color: "text/on-accent" }),
+        hbox("TabPhoto", { padding: [7, 4, 7, 4], fill: "accent/primary", radius: 9, mainAlign: "center", sizingH: "fill" }, [
+          txt("รูปภาพ", { size: 10, weight: 700, color: "text/on-accent" }),
         ]),
-        hbox("TabText", { padding: [7, 8, 7, 8], radius: 9, mainAlign: "center", sizingH: "fill" }, [
-          txt("พิมพ์ AI", { size: 11, weight: 600, color: "text/secondary" }),
+        hbox("TabBarcode", { padding: [7, 4, 7, 4], radius: 9, mainAlign: "center", sizingH: "fill" }, [
+          txt("ฉลาก/โค้ด", { size: 10, weight: 600, color: "text/secondary" }),
         ]),
-        hbox("TabManual", { padding: [7, 8, 7, 8], radius: 9, mainAlign: "center", sizingH: "fill" }, [
-          txt("กรอกมือ", { size: 11, weight: 600, color: "text/secondary" }),
+        hbox("TabText", { padding: [7, 4, 7, 4], radius: 9, mainAlign: "center", sizingH: "fill" }, [
+          txt("พิมพ์ AI", { size: 10, weight: 600, color: "text/secondary" }),
         ]),
-        hbox("TabQuick", { padding: [7, 8, 7, 8], radius: 9, mainAlign: "center", sizingH: "fill" }, [
-          txt("กินบ่อย ★", { size: 11, weight: 600, color: "text/secondary" }),
+        hbox("TabManual", { padding: [7, 4, 7, 4], radius: 9, mainAlign: "center", sizingH: "fill" }, [
+          txt("กรอกมือ", { size: 10, weight: 600, color: "text/secondary" }),
+        ]),
+        hbox("TabQuick", { padding: [7, 4, 7, 4], radius: 9, mainAlign: "center", sizingH: "fill" }, [
+          txt("กินบ่อย ★", { size: 10, weight: 600, color: "text/secondary" }),
         ]),
       ]),
       vbox("PhotoPreviewCard", {
@@ -944,11 +963,36 @@ function buildScreen04AIPreview(x, y, name = "04 AI Preview & Confirm") {
         width: 330,
       }),
     ]),
-    // Borderless Hairline Breakdown List on Canvas
+    // Fix with AI Panel (Text-only refinement)
+    vbox("FixWithAiBox", {
+      gap: 6,
+      padding: 10,
+      fill: "bg/surface",
+      stroke: "border/accent",
+      radius: 14,
+      sizingH: "fill",
+    }, [
+      hbox("FixAiHead", { mainAlign: "spaceBetween", crossAlign: "center", sizingH: "fill" }, [
+        txt("แก้ไขผลวิเคราะห์ด้วย AI", { size: 11, weight: 700, color: "text/primary" }),
+        badge("ฟรี 1 ครั้ง", { bg: "accent/teal-soft", fg: "accent/teal", size: 10 }),
+      ]),
+      hbox("FixAiRow", { gap: 6, sizingH: "fill" }, [
+        hbox("FixAiInput", {
+          padding: [7, 10, 7, 10],
+          fill: "bg/surface-elevated",
+          radius: 9,
+          sizingH: "fill",
+        }, [
+          txt("เช่น ข้าวครึ่งจาน เพิ่มไข่ต้ม 1 ฟอง", { size: 10, color: "text/muted" }),
+        ]),
+        badge("ให้ AI แก้", { bg: "accent/primary", fg: "text/on-accent", size: 10 }),
+      ]),
+    ]),
+    // Borderless Hairline Breakdown List on Canvas (Editable + Auto-Sum)
     vbox("BreakdownSection", { gap: 2, padding: [2, 0, 0, 0], sizingH: "fill" }, [
-      hbox("BDHead", { padding: [0, 0, 4, 0], mainAlign: "spaceBetween", sizingH: "fill" }, [
-        txt("แยกส่วนประกอบ", { size: 13, weight: 700, color: "text/primary" }),
-        txt("3 รายการ", { size: 11, weight: 500, color: "text/muted" }),
+      hbox("BDHead", { padding: [0, 0, 4, 0], mainAlign: "spaceBetween", crossAlign: "center", sizingH: "fill" }, [
+        txt("แยกส่วนประกอบ (Auto-Sum)", { size: 12, weight: 700, color: "text/primary" }),
+        badge("+ เพิ่มวัตถุดิบ", { bg: "bg/surface-elevated", fg: "text/primary", size: 10 }),
       ]),
       ...breakdownItems.map((b, idx) => vbox(`BDWrap:${b.item}`, { gap: 0, sizingH: "fill" }, [
         hbox(`BD:${b.item}`, { padding: [7, 0, 7, 0], mainAlign: "spaceBetween", crossAlign: "center", sizingH: "fill" }, [
@@ -1290,9 +1334,13 @@ function buildScreen07Settings(x, y) {
         ]),
       ]),
     ]),
-    // Theme Switcher
-    vbox("ThemeSection", { gap: 8, padding: [4, 0, 0, 0], sizingH: "fill" }, [
-      txt("ธีมหน้าจอ (Light / Dark Mode)", { size: 13, weight: 700, color: "text/primary" }),
+    // Theme Switcher + Export Backup Row
+    vbox("ThemeSection", { gap: 6, padding: [2, 0, 0, 0], sizingH: "fill" }, [
+      txt("สำรองข้อมูล & ธีมหน้าจอ", { size: 12, weight: 700, color: "text/primary" }),
+      hbox("ExportBtns", { gap: 6, sizingH: "fill" }, [
+        badge("Export CSV (Excel)", { bg: "bg/surface", fg: "text/primary", stroke: "border/subtle", size: 10 }),
+        badge("Export JSON ทั้งหมด", { bg: "bg/surface", fg: "text/primary", stroke: "border/subtle", size: 10 }),
+      ]),
       hbox("ThemeSeg", { gap: 4, padding: 4, fill: "bg/surface", stroke: "border/subtle", radius: 12, sizingH: "fill" }, [
         hbox("TSys", { padding: [8, 8, 8, 8], fill: "accent/primary", radius: 9, mainAlign: "center", sizingH: "fill" }, [
           txt("ตามระบบ", { size: 12, weight: 700, color: "text/on-accent" }),
@@ -1374,6 +1422,70 @@ function buildScreen08EdgeCases(x, y) {
         button("เมนูกินบ่อย ★", { variant: "primary", height: 36, size: 12 }),
       ]),
     ]),
+  ], { showNav: false });
+}
+
+function buildScreen09SearchHistory(x, y) {
+  const results = [
+    { date: "20 ธ.ค. · 12:14", title: "ข้าวกะเพราอกไก่ไข่ดาว", kcal: "585", meta: "P 42 · C 58 · F 18  ·  Photo AI · จากรูป EXIF" },
+    { date: "18 ธ.ค. · 19:20", title: "นมโปรตีนเมจิ 350ml", kcal: "210", meta: "P 28 · C 16 · F 3.5  ·  บาร์โค้ด" },
+    { date: "16 ธ.ค. · 13:05", title: "อกไก่พริกไทยดำ 7-11", kcal: "110", meta: "P 22 · C 2 · F 1.5  ·  ฉลาก AI" },
+  ];
+
+  return phoneScreen("09 Search History", x, y, [
+    v2Header("‹ ค้นหาประวัติย้อนหลัง", "3 รายการ"),
+    hbox("SearchInputBox", {
+      gap: 8,
+      padding: [10, 12, 10, 12],
+      fill: "bg/surface",
+      stroke: "border/subtle",
+      radius: 12,
+      sizingH: "fill",
+    }, [
+      vec("SearchBoxIcon", ICONS.search, { width: 15, height: 15, stroke: "text/muted" }),
+      txt("ค้นหาชื่อเมนู, หมายเหตุ, หรือคำอธิบาย AI...", { size: 12, color: "text/muted" }),
+    ]),
+    hbox("FilterChips", { gap: 6, sizingH: "fill" }, [
+      badge("ทั้งหมด", { bg: "accent/primary", fg: "text/on-accent", size: 10 }),
+      badge("Photo AI", { bg: "bg/surface", fg: "text/secondary", stroke: "border/subtle", size: 10 }),
+      badge("บาร์โค้ด", { bg: "bg/surface", fg: "text/secondary", stroke: "border/subtle", size: 10 }),
+      badge("ปักดาว ★", { bg: "bg/surface", fg: "text/secondary", stroke: "border/subtle", size: 10 }),
+    ]),
+    hbox("SearchSummaryStrip", {
+      padding: [10, 12, 10, 12],
+      fill: "bg/surface",
+      stroke: "border/subtle",
+      radius: 12,
+      mainAlign: "spaceBetween",
+      sizingH: "fill",
+    }, [
+      txt("รวม 905 kcal", { size: 12, weight: 700, numeric: true, color: "text/primary" }),
+      txt("P 92g · C 76g · F 23g", { size: 11, numeric: true, color: "text/secondary" }),
+    ]),
+    vbox("SearchResultsList", { gap: 0, sizingH: "fill" }, results.map((r, idx) => vbox(`SRWrap:${r.title}`, { gap: 0, sizingH: "fill" }, [
+      hbox(`SR:${r.title}`, { gap: 10, padding: [11, 0, 11, 0], mainAlign: "spaceBetween", crossAlign: "center", sizingH: "fill" }, [
+        hbox(`SRThumb:${r.title}`, {
+          width: 44,
+          height: 44,
+          fill: "bg/surface-elevated",
+          stroke: "border/subtle",
+          radius: 10,
+          mainAlign: "center",
+          crossAlign: "center",
+          sizingH: "fixed",
+          sizingV: "fixed",
+        }, [
+          vec(`SRIcon:${r.title}`, ICONS.camera, { width: 16, height: 16, stroke: "text/muted" }),
+        ]),
+        vbox(`SRBody:${r.title}`, { gap: 2, sizingH: "fill" }, [
+          txt(r.title, { size: 13, weight: 600, color: "text/primary" }),
+          txt(`${r.date}  ·  ${r.kcal} kcal`, { size: 10, numeric: true, color: "text/secondary" }),
+          txt(r.meta, { size: 10, numeric: true, color: "text/muted" }),
+        ]),
+        badge("+ กินซ้ำ", { bg: "accent/primary-soft", fg: "text/primary", size: 10 }),
+      ]),
+      ...(idx === results.length - 1 ? [] : [divider(`SRDiv:${r.title}`)]),
+    ]))),
   ], { showNav: false });
 }
 
@@ -1632,6 +1744,7 @@ function main() {
   pass1.push({ command: "node.create", params: buildScreen06WeeklyDashboard(colX(1), rowY(1)) });
   pass1.push({ command: "node.create", params: buildScreen07Settings(colX(2), rowY(1)) });
   pass1.push({ command: "node.create", params: buildScreen08EdgeCases(colX(3), rowY(1)) });
+  pass1.push({ command: "node.create", params: buildScreen09SearchHistory(colX(4), rowY(0)) });
 
   // Page 3: Light Mode Showcase
   pass1.push({ command: "page.add", params: { name: "03 — Light Mode Showcase" } });

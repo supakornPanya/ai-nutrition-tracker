@@ -21,7 +21,7 @@ export interface AnalyzeFoodDeps {
   reserveQuota: () => Promise<QuotaReservationResult>;
   refundQuota: () => Promise<void>;
   analyzeWithAi: (input: {
-    mode: "photo" | "text";
+    mode: "photo" | "text" | "label";
     imageBase64?: string;
     mimeType?: "image/webp" | "image/jpeg";
     textPrompt?: string;
@@ -136,7 +136,7 @@ export async function runAnalyzeFoodService(
     };
   }
 
-  if (input.mode === "photo") {
+  if (input.mode === "photo" || input.mode === "label") {
     const recentLogs = await deps.findRecentLogs();
     const eatenAt = input.eatenAt ?? new Date().toISOString();
     const dedup = checkFoodDeduplication(

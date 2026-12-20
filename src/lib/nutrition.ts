@@ -1,7 +1,35 @@
 import type { FoodAnalysisOutput } from "@/lib/gemini-schema";
+import type { FoodBreakdownItem } from "@/types/database";
 
 function round1(n: number): number {
   return Math.round(n * 10) / 10;
+}
+
+/**
+ * Sums kcal and 3 macros from a breakdown ingredient list (for Auto-Sum in Preview).
+ */
+export function sumBreakdownNutrition(breakdown: FoodBreakdownItem[]): {
+  kcal: number;
+  protein_g: number;
+  carb_g: number;
+  fat_g: number;
+} {
+  let kcal = 0;
+  let protein = 0;
+  let carb = 0;
+  let fat = 0;
+  for (const item of breakdown) {
+    kcal += Math.max(0, Number(item.kcal) || 0);
+    protein += Math.max(0, Number(item.protein_g) || 0);
+    carb += Math.max(0, Number(item.carb_g) || 0);
+    fat += Math.max(0, Number(item.fat_g) || 0);
+  }
+  return {
+    kcal: Math.round(kcal),
+    protein_g: round1(protein),
+    carb_g: round1(carb),
+    fat_g: round1(fat),
+  };
 }
 
 /**

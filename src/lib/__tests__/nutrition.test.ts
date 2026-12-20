@@ -4,6 +4,7 @@ import {
   calculateInitialMacroTargets,
   calculateLeanMassKg,
   scaleNutritionPreview,
+  sumBreakdownNutrition,
 } from "@/lib/nutrition";
 
 describe("nutrition", () => {
@@ -39,6 +40,24 @@ describe("nutrition", () => {
     const onePointFive = scaleNutritionPreview(base, 1.5);
     expect(onePointFive.kcal).toBe(878);
     expect(onePointFive.carb_g).toBe(87);
+
+    const summed = sumBreakdownNutrition([
+      ...base.breakdown,
+      {
+        item: "ไข่ต้ม",
+        portion: "1 ฟอง",
+        kcal: 75,
+        protein_g: 6.3,
+        carb_g: 0.6,
+        fat_g: 5.3,
+      },
+    ]);
+    expect(summed).toEqual({
+      kcal: 270,
+      protein_g: 10.3,
+      carb_g: 42.6,
+      fat_g: 5.8,
+    });
   });
 
   it("builds a complete 4-macro Buffet preset output", () => {

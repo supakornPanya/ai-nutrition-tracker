@@ -7,6 +7,7 @@ import {
 import { runAnalyzeFoodService } from "@/lib/analyze-food-service";
 import type { DedupCandidate } from "@/lib/dedup";
 import { getServerAiGlobalDailyCap, isSupabaseConfigured } from "@/lib/env";
+import { issueFreeFixToken } from "@/lib/fix-token";
 import { AnalyzeFoodRequestSchema } from "@/lib/gemini-schema";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -150,6 +151,16 @@ export async function POST(request: Request) {
     },
     parsed.data
   );
+
+  if (result.ok && !result.skippedAi) {
+    return NextResponse.json(
+      {
+        ...result,
+        freeFixToken: issueFreeFixToken(user.id),
+      },
+      { status: result.status }
+    );
+  }
 
   return NextResponse.json(result, { status: result.status });
 }

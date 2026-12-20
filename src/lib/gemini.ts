@@ -3,6 +3,9 @@ import "server-only";
 import { GoogleGenAI, Type } from "@google/genai";
 import { getGeminiApiKey, getGeminiModel } from "@/lib/env";
 import {
+  buildFixFoodSystemPrompt,
+  buildFixFoodUserPrompt,
+  buildNutritionLabelSystemPrompt,
   buildNutritionSystemPrompt,
   buildNutritionUserPrompt,
   FoodAnalysisOutputSchema,
@@ -78,7 +81,7 @@ async function generateWithGeminiFallback(
 
 export async function analyzeFoodWithGemini(
   input: {
-    mode: "photo" | "text";
+    mode: "photo" | "text" | "label";
     imageBase64?: string;
     mimeType?: "image/webp" | "image/jpeg";
     textPrompt?: string;
@@ -103,7 +106,11 @@ export async function analyzeFoodWithGemini(
     | { inlineData: { data: string; mimeType: string } }
   > = [{ text: userPrompt }];
 
-  if (input.mode === "photo" && input.imageBase64 && input.mimeType) {
+  if (
+    (input.mode === "photo" || input.mode === "label") &&
+    input.imageBase64 &&
+    input.mimeType
+  ) {
     parts.push({
       inlineData: {
         data: input.imageBase64,
@@ -111,6 +118,11 @@ export async function analyzeFoodWithGemini(
       },
     });
   }
+
+  const systemInstruction =
+    input.mode === "label"
+      ? buildNutritionLabelSystemPrompt()
+      : buildNutritionSystemPrompt();
 
   const response = await generateWithGeminiFallback(apiKey, async (vertexai) => {
     const ai = vertexai
@@ -120,7 +132,7 @@ export async function analyzeFoodWithGemini(
       model,
       contents: parts,
       config: {
-        systemInstruction: buildNutritionSystemPrompt(),
+        systemInstruction,
         responseMimeType: "application/json",
         responseSchema: FOOD_ANALYSIS_RESPONSE_SCHEMA,
         temperature: 0.2,
@@ -145,6 +157,44 @@ export async function analyzeFoodWithGemini(
     throw err;
   }
 
+  return FoodAnalysisOutputSchema.parse(parsedJson);
+}
+
+export async function refineFoodWithGemini(
+  input: { currentAnalysis: FoodAnalysisOutput; instruction: string },
+  override?: { apiKey?: string; model?: string }
+): Promise<FoodAnalysisOutput> {
+  const apiKey = override?.apiKey?.trim() || getGeminiApiKey();
+  if (!apiKey) {
+    throw new Error("GEMINI_API_KEY is not configured");
+  }
+  const model = override?.model?.trim() || getGeminiModel();
+
+  const response = await generateWithGeminiFallback(apiKey, async (vertexai) => {
+    const ai = vertexai
+      ? new GoogleGenAI({ apiKey, vertexai: true })
+      : new GoogleGenAI({ apiKey });
+    return ai.models.generateContent({
+      model,
+      contents: buildFixFoodUserPrompt(input),
+      config: {
+        systemInstruction: buildFixFoodSystemPrompt(),
+        responseMimeType: "application/json",
+        responseSchema: FOOD_ANALYSIS_RESPONSE_SCHEMA,
+        temperature: 0.2,
+      },
+    });
+  }).catch((err) => {
+    console.error("[gemini] refineFood failed:", err);
+    throw err;
+  });
+
+  const rawText = response.text;
+  if (!rawText) {
+    throw new Error("Gemini returned an empty response");
+  }
+
+  const parsedJson: unknown = JSON.parse(stripJsonCodeFences(rawText));
   return FoodAnalysisOutputSchema.parse(parsedJson);
 }
 

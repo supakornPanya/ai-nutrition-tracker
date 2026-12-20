@@ -4,12 +4,16 @@ import {
   Camera,
   ChevronDown,
   Expand,
+  FileText,
+  ScanBarcode,
+  Search,
   Sparkles,
   Star,
   Trash2,
   Utensils,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import type { FoodLogWithSignedUrl } from "@/app/api/food-logs/route";
 import { AddFoodSheet } from "@/components/add-food-sheet";
@@ -41,6 +45,8 @@ const SOURCE_LABEL: Record<FoodLog["source"], string> = {
   text_ai: "Text AI",
   manual: "Manual",
   quick_add: "Quick Add",
+  barcode: "บาร์โค้ด",
+  label_ai: "ฉลาก AI",
 };
 
 export function DailyFoodLog({
@@ -249,14 +255,23 @@ export function DailyFoodLog({
           />
         </label>
 
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-secondary">
-          <span
-            aria-hidden="true"
-            className={`h-1.5 w-1.5 rounded-full ${
-              quota.exhausted ? "bg-rose" : "bg-teal"
-            }`}
-          />
-          <span className="tnum">{quota.label}</span>
+        <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-secondary">
+            <span
+              aria-hidden="true"
+              className={`h-1.5 w-1.5 rounded-full ${
+                quota.exhausted ? "bg-rose" : "bg-teal"
+              }`}
+            />
+            <span className="tnum">{quota.label}</span>
+          </div>
+          <Link
+            href="/history"
+            aria-label="ค้นหาประวัติย้อนหลัง"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle bg-surface text-ink-primary transition-colors hover:border-border-accent"
+          >
+            <Search className="h-4 w-4" />
+          </Link>
         </div>
       </header>
 
@@ -404,6 +419,10 @@ export function DailyFoodLog({
                         alt={log.menu_name}
                         className="h-full w-full object-cover"
                       />
+                    ) : log.source === "barcode" ? (
+                      <ScanBarcode className="h-4 w-4 text-ink-muted" />
+                    ) : log.source === "label_ai" ? (
+                      <FileText className="h-4 w-4 text-ink-muted" />
                     ) : log.source === "text_ai" ? (
                       <Sparkles className="h-4 w-4 text-ink-muted" />
                     ) : log.source === "photo_ai" ? (
