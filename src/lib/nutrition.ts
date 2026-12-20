@@ -57,6 +57,7 @@ export function buildBuffetPresetOutput(
     carb_g: round1(profile.buffet_default_carb),
     fat_g: round1(profile.buffet_default_fat),
     breakdown: [],
+    ai_explanation: "",
     note: "ใช้ค่ามาตรฐานมื้อบุฟเฟ่ต์จากการตั้งค่าของคุณ",
   };
 }

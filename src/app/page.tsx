@@ -8,6 +8,8 @@ import {
   toBangkokDateKey,
 } from "@/lib/date-bkk";
 import { isSupabaseConfigured } from "@/lib/env";
+import { createFoodImageSignedUrlMap } from "@/lib/food-storage";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { FoodLog, UserProfile } from "@/types/database";
 
@@ -75,25 +77,17 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   ]);
 
   const dayLogs = (dayRes.data ?? []) as FoodLog[];
-  const paths = Array.from(
-    new Set(
-      dayLogs
-        .map((l) => l.image_path)
-        .filter((p): p is string => typeof p === "string" && p.length > 0)
-    )
-  );
+  const paths = dayLogs
+    .map((l) => l.image_path)
+    .filter((p): p is string => typeof p === "string" && p.length > 0);
 
-  const signedUrlMap = new Map<string, string>();
-  if (paths.length > 0) {
-    const { data: signed } = await supabase.storage
-      .from("food-images")
-      .createSignedUrls(paths, 3600);
-    for (const item of signed ?? []) {
-      if (item.path && item.signedUrl) {
-        signedUrlMap.set(item.path, item.signedUrl);
-      }
-    }
-  }
+  const adminClient = createAdminClient();
+  const signedUrlMap = await createFoodImageSignedUrlMap(
+    supabase,
+    adminClient,
+    user.id,
+    paths
+  );
 
   const initialLogs: FoodLogWithSignedUrl[] = dayLogs.map((l) => ({
     ...l,

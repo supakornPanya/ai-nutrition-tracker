@@ -10,14 +10,16 @@
 
 ---
 
-## 2. รัน SQL Migration (`001_init.sql`)
+## 2. รัน SQL Migration (`001_init.sql`, `002_multi_ai_and_food_details.sql`, `003_table_grants.sql`)
 1. เปิดเมนู **SQL Editor** ใน Supabase Dashboard
 2. คัดลอกเนื้อหาทั้งหมดจากไฟล์ `supabase/migrations/001_init.sql` มาวางแล้วกด **Run**
-3. ระบบจะสร้าง:
-   * ตาราง `user_profiles`, `food_logs`, `body_metrics` พร้อม **Row Level Security (RLS)**
+3. คัดลอกเนื้อหาทั้งหมดจากไฟล์ `supabase/migrations/002_multi_ai_and_food_details.sql` มาวางแล้วกด **Run**
+4. คัดลอกเนื้อหาทั้งหมดจากไฟล์ `supabase/migrations/003_table_grants.sql` มาวางแล้วกด **Run** (กำหนดสิทธิ์ `GRANT` ให้ `authenticated` และ `service_role` บนตารางทั้งหมด)
+5. ระบบจะสร้าง:
+   * ตาราง `user_profiles`, `food_logs`, `body_metrics`, `user_ai_keys`, `system_ai_daily_usage` พร้อม **Row Level Security (RLS)**
    * Trigger `handle_new_user()` (สร้าง profile อัตโนมัติเมื่อผู้ใช้ล็อกอินครั้งแรก)
    * Trigger `protect_user_profile_privileged_columns()` (กันไม่ให้ Client แก้ `role` หรือรีเซ็ตโควตาเอง)
-   * RPC `reserve_ai_quota` และ `refund_ai_quota` แบบ Atomic (รีเซ็ตเที่ยงคืนเวลา `Asia/Bangkok`)
+   * RPC `reserve_ai_quota` และ `refund_ai_quota` แบบ Atomic (คุมทั้งโควตา User 3/วัน และ Global Daily Cap, รีเซ็ตเที่ยงคืนเวลา `Asia/Bangkok`)
    * Private Storage Bucket ชื่อ `food-images` พร้อม Policy แยกโฟลเดอร์ตาม `user_id`
 
 ---
@@ -37,5 +39,8 @@
 คัดลอก `.env.example` เป็น `.env.local` แล้วเติมค่าให้ครบ:
 * `NEXT_PUBLIC_SUPABASE_URL` และ `NEXT_PUBLIC_SUPABASE_ANON_KEY` (จาก **Project Settings → API**)
 * `SUPABASE_SERVICE_ROLE_KEY` (ใช้ฝั่ง Server เท่านั้น ห้ามใส่ `NEXT_PUBLIC_`)
-* `GEMINI_API_KEY` (จาก Google AI Studio — จะเริ่มใช้ใน Phase 2)
+* `GEMINI_API_KEY` (จาก Google AI Studio)
+* `AI_KEY_ENCRYPTION_SECRET` (รหัสสุ่ม 32+ ตัวอักษรสำหรับเข้ารหัส BYOK API Key ด้วย AES-256-GCM)
+* `SERVER_AI_GLOBAL_DAILY_CAP` (เพดานรวมทั้งระบบสำหรับคีย์เซิร์ฟเวอร์ ค่าเริ่มต้น `100`)
+* `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` (ไม่บังคับ — เผื่อ Admin ใช้คีย์เซิร์ฟเวอร์ของ OpenAI/Claude)
 * `ADMIN_EMAIL` (อีเมล Google ของคุณสำหรับรับสิทธิ์ `admin` Unlimited อัตโนมัติเมื่อล็อกอิน)

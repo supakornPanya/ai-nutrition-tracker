@@ -26,8 +26,10 @@ describe("gemini-schema", () => {
         },
       ],
       note: "ปริมาณปกติ",
+      ai_explanation: "เห็นข้าวสวยและอกไก่ผัดกะเพราพร้อมไข่ดาว 1 ฟอง",
     });
     expect(valid.is_food).toBe(true);
+    expect(valid.ai_explanation).toContain("อกไก่ผัดกะเพรา");
 
     const nonFood = FoodAnalysisOutputSchema.parse({
       is_food: false,

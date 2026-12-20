@@ -1,8 +1,9 @@
 "use client";
 
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Expand, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 import type { FoodLogWithSignedUrl } from "@/app/api/food-logs/route";
+import { getDateSourceMeta } from "@/lib/date-source-ui";
 import type { FoodAnalysisOutput } from "@/lib/gemini-schema";
 import type { CompressedFoodImage } from "@/lib/image-pipeline";
 import { scaleNutritionPreview } from "@/lib/nutrition";
@@ -10,7 +11,7 @@ import {
   bkkDatetimeLocalToIso,
   toBkkDatetimeLocalValue,
 } from "@/lib/ui-format";
-import type { FoodSource } from "@/types/database";
+import type { EatenAtSource, FoodSource } from "@/types/database";
 
 interface AIPreviewSheetProps {
   initialAnalysis: FoodAnalysisOutput;
@@ -51,9 +52,17 @@ export function AIPreviewSheet({
   const [eatenLocal, setEatenLocal] = useState<string>(() =>
     toBkkDatetimeLocalValue(eatenAtIso)
   );
+  const [eatenAtSource, setEatenAtSource] = useState<EatenAtSource>(() =>
+    fromExif ? "image_exif" : "upload_now"
+  );
   const [isFavorite, setIsFavorite] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [zoomOpen, setZoomOpen] = useState(false);
+
+  const encodedImageSrc = compressedImage
+    ? `data:${compressedImage.mimeType};base64,${compressedImage.base64}`
+    : null;
 
   function handleMultiplier(nextMult: number) {
     setMultiplier(nextMult);
@@ -65,6 +74,16 @@ export function AIPreviewSheet({
     setUseBuffetPreset(nextChecked);
     const base = nextChecked ? buffetPreset : initialAnalysis;
     setDraft(scaleNutritionPreview(base, multiplier));
+  }
+
+  function handleRestoreExifTime() {
+    setEatenLocal(toBkkDatetimeLocalValue(eatenAtIso));
+    setEatenAtSource("image_exif");
+  }
+
+  function handleUseNowTime() {
+    setEatenLocal(toBkkDatetimeLocalValue(new Date().toISOString()));
+    setEatenAtSource("upload_now");
   }
 
   async function handleConfirmSave() {
@@ -85,8 +104,13 @@ export function AIPreviewSheet({
           carb_g: Math.max(0, Number(draft.carb_g) || 0),
           fat_g: Math.max(0, Number(draft.fat_g) || 0),
           breakdown: draft.breakdown,
-          note: note?.trim() || draft.note || null,
+          ai_explanation:
+            !useBuffetPreset && draft.ai_explanation?.trim()
+              ? draft.ai_explanation.trim().slice(0, 1500)
+              : null,
+          note: (note?.trim() || draft.note || "").slice(0, 300) || null,
           eaten_at: bkkDatetimeLocalToIso(eatenLocal),
+          eaten_at_source: eatenAtSource,
           image_hash: compressedImage?.imageHash ?? null,
           is_favorite: isFavorite,
           imageBase64: compressedImage?.base64,
@@ -94,9 +118,15 @@ export function AIPreviewSheet({
         }),
       });
 
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        setError(data.error ?? "บันทึกข้อมูลไม่สำเร็จ กรุณาลองใหม่");
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        if (data?.code === "UPLOAD_FAILED") {
+          setError("อัปโหลดรูปอาหารไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+        } else if (data?.code === "VALIDATION_ERROR") {
+          setError("ข้อมูลบางช่องไม่ถูกต้อง กรุณาตรวจสอบแล้วลองใหม่");
+        } else {
+          setError("บันทึกข้อมูลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+        }
         setSaving(false);
         return;
       }
@@ -107,6 +137,8 @@ export function AIPreviewSheet({
       setSaving(false);
     }
   }
+
+  const dateSourceMeta = getDateSourceMeta(eatenAtSource);
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-canvas">
@@ -121,10 +153,37 @@ export function AIPreviewSheet({
             <ChevronLeft className="h-5 w-5" />
             <span>ตรวจสอบก่อนบันทึก</span>
           </button>
-          <span className="tnum text-xs font-medium text-ink-muted">
-            {eatenLocal.slice(11, 16)} {fromExif ? "· EXIF" : ""}
+          <span
+            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${dateSourceMeta.badgeClass}`}
+          >
+            {dateSourceMeta.shortLabel}
           </span>
         </header>
+
+        {/* Encoded Food Image Banner */}
+        {encodedImageSrc && compressedImage && (
+          <button
+            type="button"
+            onClick={() => setZoomOpen(true)}
+            className="group relative overflow-hidden rounded-[18px] border border-border-subtle bg-surface"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={encodedImageSrc}
+              alt={draft.menu_name}
+              className="h-44 w-full object-cover transition-transform group-hover:scale-[1.01]"
+            />
+            <span className="tnum absolute bottom-2.5 left-2.5 rounded-full bg-black/70 px-2.5 py-1 text-[10px] font-semibold text-white">
+              {compressedImage.width}×{compressedImage.height} ·{" "}
+              {compressedImage.ext.toUpperCase()} ·{" "}
+              {Math.round(compressedImage.blob.size / 1024)} KB
+            </span>
+            <span className="absolute bottom-2.5 right-2.5 flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-[10px] font-semibold text-white">
+              <Expand className="h-3 w-3" />
+              <span>ขยายรูป</span>
+            </span>
+          </button>
+        )}
 
         {/* Hero Dish Card */}
         <section className="space-y-3 rounded-[18px] border border-border-subtle bg-surface p-4">
@@ -232,6 +291,19 @@ export function AIPreviewSheet({
           </div>
         </section>
 
+        {/* AI Visual Explanation Paragraph */}
+        {!useBuffetPreset && draft.ai_explanation && (
+          <section className="space-y-1.5 rounded-[14px] border border-border-subtle bg-surface p-3.5">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-ink-primary">
+              <Sparkles className="h-3.5 w-3.5 text-teal" />
+              <span>AI อธิบายสิ่งที่เห็น</span>
+            </div>
+            <p className="text-xs leading-relaxed text-ink-secondary">
+              {draft.ai_explanation}
+            </p>
+          </section>
+        )}
+
         {/* Breakdown List on Canvas (Hairline) */}
         {draft.breakdown.length > 0 && (
           <section className="pt-1">
@@ -266,31 +338,64 @@ export function AIPreviewSheet({
           </section>
         )}
 
-        {/* Time & Buffet Switch Strip */}
+        {/* Time & Date Source Clarity + Buffet Switch Strip */}
         <section className="space-y-3 rounded-[14px] border border-border-subtle bg-surface p-3.5">
-          <div className="flex items-center justify-between gap-3">
-            <label className="flex-1">
-              <span className="block text-[10px] text-ink-muted">
-                เวลาที่กิน (eaten_at)
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-ink-secondary">
+                วัน-เวลาที่กิน
               </span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${dateSourceMeta.badgeClass}`}
+              >
+                {dateSourceMeta.label}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
               <input
                 type="datetime-local"
                 value={eatenLocal}
-                onChange={(e) => setEatenLocal(e.target.value)}
-                className="tnum mt-0.5 w-full bg-transparent text-xs font-semibold text-ink-primary outline-none"
+                onChange={(e) => {
+                  setEatenLocal(e.target.value);
+                  setEatenAtSource("manual");
+                }}
+                className="tnum flex-1 rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-xs font-semibold text-ink-primary outline-none"
               />
-            </label>
-            <button
-              type="button"
-              onClick={() => handleToggleBuffetPreset(!useBuffetPreset)}
-              className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                useBuffetPreset
-                  ? "bg-amber-soft text-amber"
-                  : "bg-surface-elevated text-ink-secondary"
-              }`}
-            >
-              {useBuffetPreset ? "Buffet Preset ✓" : "สลับเป็น Buffet"}
-            </button>
+              <button
+                type="button"
+                onClick={() => handleToggleBuffetPreset(!useBuffetPreset)}
+                className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                  useBuffetPreset
+                    ? "bg-amber-soft text-amber"
+                    : "bg-surface-elevated text-ink-secondary"
+                }`}
+              >
+                {useBuffetPreset ? "Buffet Preset ✓" : "สลับเป็น Buffet"}
+              </button>
+            </div>
+            <p className="text-[10px] text-ink-muted">
+              {dateSourceMeta.description}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {fromExif && eatenAtSource !== "image_exif" && (
+                <button
+                  type="button"
+                  onClick={handleRestoreExifTime}
+                  className="rounded-full border border-border-subtle bg-surface-elevated px-2.5 py-1 text-[10px] font-semibold text-ink-primary hover:border-border-accent"
+                >
+                  ใช้เวลาจากรูป (EXIF)
+                </button>
+              )}
+              {eatenAtSource !== "upload_now" && (
+                <button
+                  type="button"
+                  onClick={handleUseNowTime}
+                  className="rounded-full border border-border-subtle bg-surface-elevated px-2.5 py-1 text-[10px] font-semibold text-ink-secondary hover:text-ink-primary"
+                >
+                  ใช้เวลาปัจจุบัน
+                </button>
+              )}
+            </div>
           </div>
 
           <label className="flex cursor-pointer items-center justify-between border-t border-border-subtle pt-2.5 text-xs">
@@ -321,6 +426,31 @@ export function AIPreviewSheet({
           {saving ? "กำลังบันทึก..." : "ยืนยันและบันทึกรายการ"}
         </button>
       </div>
+
+      {/* Full-screen Image Lightbox */}
+      {zoomOpen && encodedImageSrc && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setZoomOpen(false)}
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-4"
+        >
+          <button
+            type="button"
+            onClick={() => setZoomOpen(false)}
+            aria-label="ปิดรูปภาพ"
+            className="absolute right-4 top-4 rounded-full bg-white/15 p-2 text-white"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={encodedImageSrc}
+            alt={draft.menu_name}
+            className="max-h-[85dvh] max-w-full rounded-2xl object-contain"
+          />
+        </div>
+      )}
     </div>
   );
 }

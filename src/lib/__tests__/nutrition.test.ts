@@ -26,6 +26,7 @@ describe("nutrition", () => {
           fat_g: 0.5,
         },
       ],
+      ai_explanation: "",
       note: "",
     };
 

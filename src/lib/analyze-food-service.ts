@@ -10,10 +10,13 @@ import {
   buildBuffetPresetOutput,
   type BuffetPresetConfig,
 } from "@/lib/nutrition";
-import type { QuotaReservationResult } from "@/types/database";
+import type { AiProvider, QuotaReservationResult } from "@/types/database";
 
 export interface AnalyzeFoodDeps {
   profile: BuffetPresetConfig;
+  provider?: AiProvider;
+  usingByok?: boolean;
+  providerAccessError?: "BYOK_REQUIRED" | "PROVIDER_NOT_CONFIGURED";
   findRecentLogs: () => Promise<DedupCandidate[]>;
   reserveQuota: () => Promise<QuotaReservationResult>;
   refundQuota: () => Promise<void>;
@@ -24,6 +27,34 @@ export interface AnalyzeFoodDeps {
     textPrompt?: string;
     note?: string;
   }) => Promise<FoodAnalysisOutput>;
+}
+
+export type AiErrorReason =
+  | "RATE_LIMITED"
+  | "UNAVAILABLE"
+  | "MODEL_UNAVAILABLE"
+  | "AUTH_ERROR"
+  | "UNKNOWN";
+
+export function classifyAiError(err: unknown): AiErrorReason {
+  const msg = err instanceof Error ? err.message : String(err);
+  if (/429|RESOURCE_EXHAUSTED|RATE_LIMIT/i.test(msg)) {
+    return "RATE_LIMITED";
+  }
+  if (/404|NOT_FOUND|no longer available/i.test(msg)) {
+    return "MODEL_UNAVAILABLE";
+  }
+  if (/401|403|API[_\s-]?KEY|UNAUTHENTICATED|PERMISSION_DENIED/i.test(msg)) {
+    return "AUTH_ERROR";
+  }
+  if (
+    /503|UNAVAILABLE|overloaded|timeout|ETIMEDOUT|fetch failed|ECONNRESET/i.test(
+      msg
+    )
+  ) {
+    return "UNAVAILABLE";
+  }
+  return "UNKNOWN";
 }
 
 export type AnalyzeFoodServiceResult =
@@ -56,6 +87,23 @@ export type AnalyzeFoodServiceResult =
     }
   | {
       ok: false;
+      status: 429;
+      code: "GLOBAL_QUOTA_EXCEEDED";
+    }
+  | {
+      ok: false;
+      status: 403;
+      code: "BYOK_REQUIRED";
+      provider: AiProvider;
+    }
+  | {
+      ok: false;
+      status: 503;
+      code: "PROVIDER_NOT_CONFIGURED";
+      provider: AiProvider;
+    }
+  | {
+      ok: false;
       status: 422;
       code: "NOT_FOOD";
     }
@@ -63,6 +111,7 @@ export type AnalyzeFoodServiceResult =
       ok: false;
       status: 502;
       code: "AI_ERROR";
+      reason: AiErrorReason;
     };
 
 /**
@@ -115,14 +164,44 @@ export async function runAnalyzeFoodService(
     }
   }
 
-  const quota = await deps.reserveQuota();
-  if (!quota.allowed) {
+  if (deps.providerAccessError === "BYOK_REQUIRED") {
     return {
       ok: false,
-      status: 429,
-      code: "QUOTA_EXCEEDED",
-      quota,
+      status: 403,
+      code: "BYOK_REQUIRED",
+      provider: deps.provider ?? "openai",
     };
+  }
+
+  if (deps.providerAccessError === "PROVIDER_NOT_CONFIGURED") {
+    return {
+      ok: false,
+      status: 503,
+      code: "PROVIDER_NOT_CONFIGURED",
+      provider: deps.provider ?? "gemini",
+    };
+  }
+
+  const usingByok = Boolean(deps.usingByok);
+  let quota: QuotaReservationResult | undefined;
+
+  if (!usingByok) {
+    quota = await deps.reserveQuota();
+    if (quota.global_exceeded) {
+      return {
+        ok: false,
+        status: 429,
+        code: "GLOBAL_QUOTA_EXCEEDED",
+      };
+    }
+    if (!quota.allowed) {
+      return {
+        ok: false,
+        status: 429,
+        code: "QUOTA_EXCEEDED",
+        quota,
+      };
+    }
   }
 
   let analysis: FoodAnalysisOutput;
@@ -134,17 +213,23 @@ export async function runAnalyzeFoodService(
       textPrompt: input.textPrompt,
       note: input.note,
     });
-  } catch {
-    await deps.refundQuota();
+  } catch (err) {
+    console.error("[analyze-food] AI error:", err);
+    if (!usingByok) {
+      await deps.refundQuota();
+    }
     return {
       ok: false,
       status: 502,
       code: "AI_ERROR",
+      reason: classifyAiError(err),
     };
   }
 
   if (!analysis.is_food) {
-    await deps.refundQuota();
+    if (!usingByok) {
+      await deps.refundQuota();
+    }
     return {
       ok: false,
       status: 422,

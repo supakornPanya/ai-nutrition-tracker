@@ -2,6 +2,8 @@ export type UserRole = "admin" | "user";
 export type ThemePreference = "system" | "light" | "dark";
 export type FoodSource = "photo_ai" | "text_ai" | "manual" | "quick_add";
 export type MealType = "Normal" | "Buffet";
+export type AiProvider = "gemini" | "openai" | "anthropic";
+export type EatenAtSource = "image_exif" | "upload_now" | "manual";
 
 export interface FoodBreakdownItem {
   item: string;
@@ -27,6 +29,8 @@ export interface UserProfile {
   buffet_default_carb: number;
   buffet_default_fat: number;
   theme: ThemePreference;
+  ai_provider?: AiProvider;
+  ai_model?: string;
   created_at: string;
   updated_at: string;
 }
@@ -46,6 +50,8 @@ export interface FoodLog {
   fat_g: number;
   breakdown: FoodBreakdownItem[] | null;
   is_favorite: boolean;
+  eaten_at_source?: EatenAtSource;
+  ai_explanation?: string | null;
   note: string | null;
   created_at: string;
 }
@@ -68,4 +74,5 @@ export interface QuotaReservationResult {
   daily_scan_count: number;
   /** -1 indicates unlimited (admin) */
   remaining: number;
+  global_exceeded?: boolean;
 }

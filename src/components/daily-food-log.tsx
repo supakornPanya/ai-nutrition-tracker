@@ -1,16 +1,28 @@
 "use client";
 
-import { ChevronDown, Star, Trash2, X } from "lucide-react";
+import {
+  Camera,
+  ChevronDown,
+  Expand,
+  Sparkles,
+  Star,
+  Trash2,
+  Utensils,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 import type { FoodLogWithSignedUrl } from "@/app/api/food-logs/route";
 import { AddFoodSheet } from "@/components/add-food-sheet";
 import { AppShell } from "@/components/app-shell";
 import { getMondayWeekStartBkk, getWeekDateKeys } from "@/lib/date-bkk";
+import { getDateSourceMeta } from "@/lib/date-source-ui";
 import {
+  bkkDatetimeLocalToIso,
   formatBkkTime,
   formatThaiShortDate,
   getQuotaDisplay,
   getThaiWeekdayAndDay,
+  toBkkDatetimeLocalValue,
 } from "@/lib/ui-format";
 import type { FoodLog, UserProfile } from "@/types/database";
 
@@ -60,10 +72,14 @@ export function DailyFoodLog({
     protein_g: number;
     carb_g: number;
     fat_g: number;
+    eaten_local: string;
+    initial_eaten_local: string;
   } | null>(null);
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [mutating, setMutating] = useState(false);
 
   function openLogDetail(log: FoodLogWithSignedUrl) {
+    const localVal = toBkkDatetimeLocalValue(log.eaten_at);
     setSelectedLog(log);
     setEditDraft({
       menu_name: log.menu_name,
@@ -71,6 +87,8 @@ export function DailyFoodLog({
       protein_g: log.protein_g,
       carb_g: log.carb_g,
       fat_g: log.fat_g,
+      eaten_local: localVal,
+      initial_eaten_local: localVal,
     });
   }
 
@@ -114,6 +132,7 @@ export function DailyFoodLog({
     if (!selectedLog || !editDraft || mutating) return;
     setMutating(true);
     try {
+      const timeChanged = editDraft.eaten_local !== editDraft.initial_eaten_local;
       const res = await fetch(`/api/food-logs/${selectedLog.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -123,6 +142,12 @@ export function DailyFoodLog({
           protein_g: Math.max(0, editDraft.protein_g),
           carb_g: Math.max(0, editDraft.carb_g),
           fat_g: Math.max(0, editDraft.fat_g),
+          ...(timeChanged
+            ? {
+                eaten_at: bkkDatetimeLocalToIso(editDraft.eaten_local),
+                eaten_at_source: "manual" as const,
+              }
+            : {}),
         }),
       });
       const data = await res.json();
@@ -349,67 +374,98 @@ export function DailyFoodLog({
           </div>
         ) : (
           <div className="divide-y divide-border-subtle border-t border-border-subtle">
-            {logs.map((log) => (
-              <div
-                key={log.id}
-                className="flex items-start justify-between gap-3 py-3"
-              >
-                <span className="tnum w-11 shrink-0 pt-0.5 text-xs font-medium text-ink-muted">
-                  {formatBkkTime(log.eaten_at)}
-                </span>
-
-                <button
-                  type="button"
-                  onClick={() => openLogDetail(log)}
-                  className="min-w-0 flex-1 text-left"
+            {logs.map((log) => {
+              const dateMeta = getDateSourceMeta(log.eaten_at_source);
+              return (
+                <div
+                  key={log.id}
+                  className="flex items-center justify-between gap-2.5 py-3"
                 >
-                  <div className="flex items-center gap-1.5">
-                    <span className="truncate text-sm font-semibold text-ink-primary">
-                      {log.menu_name}
-                    </span>
-                    {log.is_favorite && (
-                      <Star className="h-3 w-3 shrink-0 fill-amber text-amber" />
-                    )}
-                    {log.meal_type === "Buffet" && (
-                      <span className="shrink-0 rounded-full bg-amber-soft px-2 py-0.5 text-[10px] font-semibold text-amber">
-                        Buffet
-                      </span>
-                    )}
-                  </div>
-                  <p className="tnum mt-0.5 text-[11px] text-ink-muted">
-                    P {log.protein_g} · C {log.carb_g} · F {log.fat_g} ·{" "}
-                    {SOURCE_LABEL[log.source]}
-                  </p>
-                </button>
+                  <span className="tnum w-10 shrink-0 text-xs font-medium text-ink-muted">
+                    {formatBkkTime(log.eaten_at)}
+                  </span>
 
-                <div className="flex shrink-0 items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => handleToggleFavorite(log)}
-                    aria-label="ปักดาว"
-                    className="p-1 text-ink-muted hover:text-amber"
+                    onClick={() =>
+                      log.signed_image_url
+                        ? setLightboxUrl(log.signed_image_url)
+                        : openLogDetail(log)
+                    }
+                    aria-label={
+                      log.signed_image_url ? "ดูรูปอาหาร" : log.menu_name
+                    }
+                    className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border-subtle bg-surface-elevated"
                   >
-                    <Star
-                      className={`h-3.5 w-3.5 ${
-                        log.is_favorite ? "fill-amber text-amber" : ""
-                      }`}
-                    />
+                    {log.signed_image_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={log.signed_image_url}
+                        alt={log.menu_name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : log.source === "text_ai" ? (
+                      <Sparkles className="h-4 w-4 text-ink-muted" />
+                    ) : log.source === "photo_ai" ? (
+                      <Camera className="h-4 w-4 text-ink-muted" />
+                    ) : (
+                      <Utensils className="h-4 w-4 text-ink-muted" />
+                    )}
                   </button>
+
                   <button
                     type="button"
                     onClick={() => openLogDetail(log)}
-                    className="tnum text-right"
+                    className="min-w-0 flex-1 text-left"
                   >
-                    <span className="block text-[15px] font-bold leading-tight text-ink-primary">
-                      {log.kcal}
-                    </span>
-                    <span className="block text-[10px] text-ink-muted">
-                      kcal
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate text-sm font-semibold text-ink-primary">
+                        {log.menu_name}
+                      </span>
+                      {log.is_favorite && (
+                        <Star className="h-3 w-3 shrink-0 fill-amber text-amber" />
+                      )}
+                      {log.meal_type === "Buffet" && (
+                        <span className="shrink-0 rounded-full bg-amber-soft px-2 py-0.5 text-[10px] font-semibold text-amber">
+                          Buffet
+                        </span>
+                      )}
+                    </div>
+                    <p className="tnum mt-0.5 truncate text-[11px] text-ink-muted">
+                      P {log.protein_g} · C {log.carb_g} · F {log.fat_g} ·{" "}
+                      {SOURCE_LABEL[log.source]} · {dateMeta.shortLabel}
+                    </p>
                   </button>
+
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleFavorite(log)}
+                      aria-label="ปักดาว"
+                      className="p-1 text-ink-muted hover:text-amber"
+                    >
+                      <Star
+                        className={`h-3.5 w-3.5 ${
+                          log.is_favorite ? "fill-amber text-amber" : ""
+                        }`}
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openLogDetail(log)}
+                      className="tnum text-right"
+                    >
+                      <span className="block text-[15px] font-bold leading-tight text-ink-primary">
+                        {log.kcal}
+                      </span>
+                      <span className="block text-[10px] text-ink-muted">
+                        kcal
+                      </span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
@@ -456,12 +512,36 @@ export function DailyFoodLog({
             </div>
 
             {selectedLog.signed_image_url && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={selectedLog.signed_image_url}
-                alt={selectedLog.menu_name}
-                className="mb-3 h-44 w-full rounded-xl border border-border-subtle object-cover"
-              />
+              <button
+                type="button"
+                onClick={() =>
+                  setLightboxUrl(selectedLog.signed_image_url ?? null)
+                }
+                className="relative mb-3 block w-full overflow-hidden rounded-xl border border-border-subtle"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={selectedLog.signed_image_url}
+                  alt={selectedLog.menu_name}
+                  className="h-44 w-full object-cover"
+                />
+                <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-white">
+                  <Expand className="h-3 w-3" />
+                  <span>ขยาย</span>
+                </span>
+              </button>
+            )}
+
+            {selectedLog.ai_explanation && (
+              <div className="mb-3 space-y-1 rounded-xl border border-border-subtle bg-surface-elevated p-3">
+                <p className="flex items-center gap-1.5 text-[11px] font-bold text-ink-primary">
+                  <Sparkles className="h-3.5 w-3.5 text-teal" />
+                  <span>AI อธิบายสิ่งที่เห็น</span>
+                </p>
+                <p className="text-xs leading-relaxed text-ink-secondary">
+                  {selectedLog.ai_explanation}
+                </p>
+              </div>
             )}
 
             <div className="space-y-3">
@@ -553,6 +633,36 @@ export function DailyFoodLog({
                 </label>
               </div>
 
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-ink-muted">
+                    วัน-เวลาที่กิน
+                  </span>
+                  {(() => {
+                    const effectiveSource =
+                      editDraft.eaten_local !== editDraft.initial_eaten_local
+                        ? "manual"
+                        : selectedLog.eaten_at_source;
+                    const ds = getDateSourceMeta(effectiveSource);
+                    return (
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${ds.badgeClass}`}
+                      >
+                        {ds.label}
+                      </span>
+                    );
+                  })()}
+                </div>
+                <input
+                  type="datetime-local"
+                  value={editDraft.eaten_local}
+                  onChange={(e) =>
+                    setEditDraft({ ...editDraft, eaten_local: e.target.value })
+                  }
+                  className="tnum h-9 w-full rounded-lg border border-border-subtle bg-surface-elevated px-2.5 text-xs font-semibold text-ink-primary outline-none"
+                />
+              </div>
+
               {selectedLog.breakdown && selectedLog.breakdown.length > 0 && (
                 <div className="pt-1">
                   <p className="mb-1 text-xs font-semibold text-ink-secondary">
@@ -597,6 +707,31 @@ export function DailyFoodLog({
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Full-screen Image Lightbox */}
+      {lightboxUrl && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setLightboxUrl(null)}
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-4"
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxUrl(null)}
+            aria-label="ปิดรูปภาพ"
+            className="absolute right-4 top-4 rounded-full bg-white/15 p-2 text-white"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={lightboxUrl}
+            alt="ภาพอาหาร"
+            className="max-h-[85dvh] max-w-full rounded-2xl object-contain"
+          />
         </div>
       )}
     </AppShell>

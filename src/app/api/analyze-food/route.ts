@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
+import { analyzeFoodWithProvider } from "@/lib/ai-providers";
+import {
+  resolveProviderAndModel,
+  resolveUserAiRuntime,
+} from "@/lib/ai-settings-server";
 import { runAnalyzeFoodService } from "@/lib/analyze-food-service";
 import type { DedupCandidate } from "@/lib/dedup";
-import { isSupabaseConfigured } from "@/lib/env";
-import { analyzeFoodWithGemini } from "@/lib/gemini";
+import { getServerAiGlobalDailyCap, isSupabaseConfigured } from "@/lib/env";
 import { AnalyzeFoodRequestSchema } from "@/lib/gemini-schema";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -61,12 +65,15 @@ export async function POST(request: Request) {
   const { data: profile } = await supabase
     .from("user_profiles")
     .select(
-      "buffet_default_kcal, buffet_default_protein, buffet_default_carb, buffet_default_fat"
+      "role, ai_provider, ai_model, buffet_default_kcal, buffet_default_protein, buffet_default_carb, buffet_default_fat"
     )
     .eq("user_id", user.id)
     .maybeSingle<
       Pick<
         UserProfile,
+        | "role"
+        | "ai_provider"
+        | "ai_model"
         | "buffet_default_kcal"
         | "buffet_default_protein"
         | "buffet_default_carb"
@@ -75,15 +82,32 @@ export async function POST(request: Request) {
     >();
 
   const safeProfile = profile ?? {
+    role: "user" as const,
     buffet_default_kcal: 2000,
     buffet_default_protein: 90,
     buffet_default_carb: 220,
     buffet_default_fat: 85,
   };
 
+  const { provider, model } = resolveProviderAndModel(
+    profile?.ai_provider,
+    profile?.ai_model
+  );
+  const runtime = await resolveUserAiRuntime(adminClient, {
+    userId: user.id,
+    role: safeProfile.role === "admin" ? "admin" : "user",
+    provider,
+    model,
+  });
+
+  const globalDailyCap = getServerAiGlobalDailyCap();
+
   const result = await runAnalyzeFoodService(
     {
       profile: safeProfile,
+      provider: runtime.provider,
+      usingByok: runtime.usingByok,
+      providerAccessError: runtime.accessError,
       findRecentLogs: async () => {
         const { data } = await supabase
           .from("food_logs")
@@ -98,6 +122,7 @@ export async function POST(request: Request) {
           .rpc("reserve_ai_quota", {
             p_user_id: user.id,
             p_daily_limit: 3,
+            p_global_limit: globalDailyCap,
           })
           .single<QuotaReservationResult>();
 
@@ -109,7 +134,19 @@ export async function POST(request: Request) {
       refundQuota: async () => {
         await adminClient.rpc("refund_ai_quota", { p_user_id: user.id });
       },
-      analyzeWithAi: analyzeFoodWithGemini,
+      analyzeWithAi: async (aiInput) => {
+        if (!runtime.apiKey) {
+          throw new Error("AI API key unavailable");
+        }
+        return analyzeFoodWithProvider(
+          {
+            provider: runtime.provider,
+            model: runtime.model,
+            apiKey: runtime.apiKey,
+          },
+          aiInput
+        );
+      },
     },
     parsed.data
   );

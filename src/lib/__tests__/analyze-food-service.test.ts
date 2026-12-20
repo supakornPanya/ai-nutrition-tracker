@@ -183,7 +183,83 @@ describe("analyze-food-service", () => {
       bypassSoftWarning: false,
     });
     expect(errRes.ok).toBe(false);
-    if (!errRes.ok) expect(errRes.code).toBe("AI_ERROR");
+    if (!errRes.ok) {
+      expect(errRes.code).toBe("AI_ERROR");
+      if (errRes.code === "AI_ERROR") {
+        expect(errRes.reason).toBe("RATE_LIMITED");
+      }
+      expect("detail" in errRes).toBe(false);
+    }
     expect(errDeps.refundQuota).toHaveBeenCalledTimes(1);
+
+    const notFoundDeps = makeDeps({
+      analyzeWithAi: vi
+        .fn()
+        .mockRejectedValue(new Error('{"error":{"code":404,"status":"NOT_FOUND"}}')),
+    });
+    const notFoundRes = await runAnalyzeFoodService(notFoundDeps, {
+      mode: "text",
+      textPrompt: "ข้าวมันไก่",
+      isBuffetPrechecked: false,
+      bypassSoftWarning: false,
+    });
+    expect(notFoundRes.ok).toBe(false);
+    if (!notFoundRes.ok && notFoundRes.code === "AI_ERROR") {
+      expect(notFoundRes.reason).toBe("MODEL_UNAVAILABLE");
+      expect("detail" in notFoundRes).toBe(false);
+    }
+    expect(notFoundDeps.refundQuota).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips quota reservation and refund when usingByok is true", async () => {
+    const byokDeps = makeDeps({ usingByok: true, provider: "openai" });
+    const res = await runAnalyzeFoodService(byokDeps, {
+      mode: "text",
+      textPrompt: "ข้าวมันไก่",
+      isBuffetPrechecked: false,
+      bypassSoftWarning: false,
+    });
+    expect(res.ok).toBe(true);
+    expect(byokDeps.reserveQuota).not.toHaveBeenCalled();
+    expect(byokDeps.refundQuota).not.toHaveBeenCalled();
+  });
+
+  it("enforces BYOK_REQUIRED and GLOBAL_QUOTA_EXCEEDED guards", async () => {
+    const byokReqDeps = makeDeps({
+      provider: "anthropic",
+      providerAccessError: "BYOK_REQUIRED",
+    });
+    const byokReqRes = await runAnalyzeFoodService(byokReqDeps, {
+      mode: "text",
+      textPrompt: "กาแฟดำ",
+      isBuffetPrechecked: false,
+      bypassSoftWarning: false,
+    });
+    expect(byokReqRes.ok).toBe(false);
+    if (!byokReqRes.ok) {
+      expect(byokReqRes.status).toBe(403);
+      expect(byokReqRes.code).toBe("BYOK_REQUIRED");
+    }
+
+    const globalCapDeps = makeDeps({
+      reserveQuota: vi.fn().mockResolvedValue({
+        allowed: false,
+        role: "user",
+        daily_scan_count: 1,
+        remaining: 2,
+        global_exceeded: true,
+      }),
+    });
+    const globalCapRes = await runAnalyzeFoodService(globalCapDeps, {
+      mode: "text",
+      textPrompt: "ข้าวไข่เจียว",
+      isBuffetPrechecked: false,
+      bypassSoftWarning: false,
+    });
+    expect(globalCapRes.ok).toBe(false);
+    if (!globalCapRes.ok) {
+      expect(globalCapRes.status).toBe(429);
+      expect(globalCapRes.code).toBe("GLOBAL_QUOTA_EXCEEDED");
+    }
   });
 });

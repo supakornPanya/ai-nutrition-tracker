@@ -11,14 +11,18 @@ export const FoodBreakdownItemSchema = z.object({
 
 export const FoodAnalysisOutputSchema = z.object({
   is_food: z.boolean(),
-  menu_name: z.string().min(1),
+  menu_name: z.string().trim().min(1).default("มื้ออาหาร"),
   meal_type: z.enum(["Normal", "Buffet"]),
-  kcal: z.number().int().min(0),
+  kcal: z
+    .number()
+    .min(0)
+    .transform((n) => Math.round(n)),
   protein_g: z.number().min(0),
   carb_g: z.number().min(0),
   fat_g: z.number().min(0),
-  breakdown: z.array(FoodBreakdownItemSchema),
-  note: z.string(),
+  breakdown: z.array(FoodBreakdownItemSchema).default([]),
+  ai_explanation: z.string().trim().default(""),
+  note: z.string().default(""),
 });
 
 export type FoodAnalysisOutput = z.infer<typeof FoodAnalysisOutputSchema>;
@@ -75,7 +79,22 @@ export function buildNutritionSystemPrompt(): string {
     "2) แยกส่วนประกอบอาหาร (breakdown) เช่น ข้าว เนื้อสัตว์ ไข่ น้ำมัน/ซอส พร้อมปริมาณโดยประมาณก่อนรวมแคลอรี่และ Macro (protein_g, carb_g, fat_g)",
     "3) ตรวจจับมื้อบุฟเฟ่ต์: หากเป็นหม้อชาบู เตาปิ้งย่าง หรือไลน์บุฟเฟ่ต์ ให้ตั้ง meal_type = 'Buffet' มิฉะนั้นตั้ง 'Normal'",
     "4) ตั้ง menu_name เป็นภาษาไทยที่สั้นกระชับ และให้ความสำคัญกับบริบทจากหมายเหตุของผู้ใช้ (เช่น ข้าวครึ่งจาน, ไม่กินหนัง)",
+    "5) อธิบายสิ่งที่เห็นในรูป (หรือรายการอาหารที่ได้รับ) ลงใน ai_explanation เป็นภาษาไทย 1 ย่อหน้ากระชับ (2–4 ประโยค) ครอบคลุมส่วนประกอบที่มองเห็น วิธีปรุง สัดส่วนโดยประมาณ และจุดที่อาจมีแคลอรี่แฝง เช่น น้ำมันหรือซอส",
   ].join("\n");
+}
+
+export function stripJsonCodeFences(raw: string): string {
+  const trimmed = raw.trim();
+  const match = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  if (match) {
+    return match[1].trim();
+  }
+  const firstBrace = trimmed.indexOf("{");
+  const lastBrace = trimmed.lastIndexOf("}");
+  if (firstBrace >= 0 && lastBrace > firstBrace) {
+    return trimmed.slice(firstBrace, lastBrace + 1);
+  }
+  return trimmed;
 }
 
 export function buildNutritionUserPrompt(input: {

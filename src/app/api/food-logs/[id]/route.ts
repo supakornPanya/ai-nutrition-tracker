@@ -12,6 +12,7 @@ const UpdateFoodLogSchema = z.object({
   carb_g: z.number().min(0).max(2000).optional(),
   fat_g: z.number().min(0).max(1000).optional(),
   eaten_at: z.string().datetime({ offset: true }).optional(),
+  eaten_at_source: z.enum(["image_exif", "upload_now", "manual"]).optional(),
   is_favorite: z.boolean().optional(),
   note: z.string().max(300).nullable().optional(),
 });

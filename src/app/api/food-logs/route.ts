@@ -7,8 +7,12 @@ import {
   getWeekDateKeys,
   toBangkokDateKey,
 } from "@/lib/date-bkk";
-import { buildStorageImagePath } from "@/lib/dedup";
+import {
+  createFoodImageSignedUrlMap,
+  uploadFoodImage,
+} from "@/lib/food-storage";
 import { FoodBreakdownItemSchema } from "@/lib/gemini-schema";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { FoodLog } from "@/types/database";
 
 const CreateFoodLogSchema = z.object({
@@ -22,6 +26,10 @@ const CreateFoodLogSchema = z.object({
   breakdown: z.array(FoodBreakdownItemSchema).nullable().optional(),
   note: z.string().max(300).nullable().optional(),
   eaten_at: z.string().datetime({ offset: true }).optional(),
+  eaten_at_source: z
+    .enum(["image_exif", "upload_now", "manual"])
+    .default("upload_now"),
+  ai_explanation: z.string().max(1500).nullable().optional(),
   image_hash: z.string().max(128).nullable().optional(),
   image_path: z.string().max(300).nullable().optional(),
   is_favorite: z.boolean().optional(),
@@ -81,32 +89,25 @@ export async function GET(request: Request) {
   ]);
 
   if (dayRes.error) {
+    console.error("[food-logs] GET failed:", dayRes.error);
     return NextResponse.json(
-      { ok: false, error: dayRes.error.message },
+      { ok: false, code: "DB_ERROR" },
       { status: 500 }
     );
   }
 
   const dayLogs = (dayRes.data ?? []) as FoodLog[];
-  const paths = Array.from(
-    new Set(
-      dayLogs
-        .map((l) => l.image_path)
-        .filter((p): p is string => typeof p === "string" && p.length > 0)
-    )
-  );
+  const paths = dayLogs
+    .map((l) => l.image_path)
+    .filter((p): p is string => typeof p === "string" && p.length > 0);
 
-  const signedUrlMap = new Map<string, string>();
-  if (paths.length > 0) {
-    const { data: signed } = await supabase.storage
-      .from("food-images")
-      .createSignedUrls(paths, 3600);
-    for (const item of signed ?? []) {
-      if (item.path && item.signedUrl) {
-        signedUrlMap.set(item.path, item.signedUrl);
-      }
-    }
-  }
+  const adminClient = createAdminClient();
+  const signedUrlMap = await createFoodImageSignedUrlMap(
+    supabase,
+    adminClient,
+    user.id,
+    paths
+  );
 
   const logs: FoodLogWithSignedUrl[] = dayLogs.map((l) => ({
     ...l,
@@ -170,69 +171,128 @@ export async function POST(request: Request) {
 
   const input = parsed.data;
   const eatenAtIso = input.eaten_at ?? new Date().toISOString();
+  const adminClient = createAdminClient();
   let imagePath: string | null = input.image_path ?? null;
+  let uploadedNewImagePath: string | null = null;
 
   if (input.imageBase64 && input.imageExt) {
-    const storagePath = buildStorageImagePath(
-      user.id,
-      eatenAtIso,
-      input.imageExt
-    );
-    const buffer = Buffer.from(input.imageBase64, "base64");
-    const contentType =
-      input.imageExt === "webp" ? "image/webp" : "image/jpeg";
-
-    const { error: uploadError } = await supabase.storage
-      .from("food-images")
-      .upload(storagePath, buffer, {
-        contentType,
-        upsert: false,
+    try {
+      const uploaded = await uploadFoodImage(supabase, adminClient, {
+        userId: user.id,
+        eatenAtIso,
+        base64: input.imageBase64,
+        ext: input.imageExt,
       });
-
-    if (uploadError) {
+      imagePath = uploaded.path;
+      uploadedNewImagePath = uploaded.path;
+    } catch (err) {
+      console.error("[food-logs] Image upload failed:", err);
       return NextResponse.json(
-        { ok: false, error: `อัปโหลดรูปไม่สำเร็จ: ${uploadError.message}` },
+        { ok: false, code: "UPLOAD_FAILED" },
         { status: 500 }
       );
     }
-    imagePath = storagePath;
   }
 
-  const { data: created, error: insertError } = await supabase
+  const fullRow = {
+    user_id: user.id,
+    eaten_at: eatenAtIso,
+    source: input.source,
+    image_hash: input.image_hash ?? null,
+    image_path: imagePath,
+    meal_type: input.meal_type,
+    menu_name: input.menu_name,
+    kcal: input.kcal,
+    protein_g: input.protein_g,
+    carb_g: input.carb_g,
+    fat_g: input.fat_g,
+    breakdown: input.breakdown ?? null,
+    is_favorite: input.is_favorite ?? false,
+    eaten_at_source: input.eaten_at_source,
+    ai_explanation: input.ai_explanation ?? null,
+    note: input.note ?? null,
+  };
+
+  let { data: created, error: insertError } = await supabase
     .from("food_logs")
-    .insert({
-      user_id: user.id,
-      eaten_at: eatenAtIso,
-      source: input.source,
-      image_hash: input.image_hash ?? null,
-      image_path: imagePath,
-      meal_type: input.meal_type,
-      menu_name: input.menu_name,
-      kcal: input.kcal,
-      protein_g: input.protein_g,
-      carb_g: input.carb_g,
-      fat_g: input.fat_g,
-      breakdown: input.breakdown ?? null,
-      is_favorite: input.is_favorite ?? false,
-      note: input.note ?? null,
-    })
+    .insert(fullRow)
     .select("*")
     .single<FoodLog>();
 
+  if (insertError) {
+    console.error("[food-logs] Insert failed:", insertError);
+
+    if (insertError.code === "23503" && adminClient) {
+      await adminClient
+        .from("user_profiles")
+        .upsert(
+          {
+            user_id: user.id,
+            email: user.email ?? "",
+            role: "user",
+          },
+          { onConflict: "user_id", ignoreDuplicates: true }
+        );
+
+      const retryProfile = await supabase
+        .from("food_logs")
+        .insert(fullRow)
+        .select("*")
+        .single<FoodLog>();
+      created = retryProfile.data;
+      insertError = retryProfile.error;
+    }
+
+    if (
+      insertError &&
+      (insertError.code === "PGRST204" ||
+        insertError.code === "42703" ||
+        /eaten_at_source|ai_explanation/i.test(insertError.message))
+    ) {
+      console.warn(
+        "[food-logs] Missing migration 002 columns in schema cache; retrying insert without eaten_at_source/ai_explanation"
+      );
+      const {
+        eaten_at_source: _omitSource,
+        ai_explanation: _omitExplanation,
+        ...legacyRow
+      } = fullRow;
+      void _omitSource;
+      void _omitExplanation;
+
+      const retryLegacy = await supabase
+        .from("food_logs")
+        .insert(legacyRow)
+        .select("*")
+        .single<FoodLog>();
+      created = retryLegacy.data;
+      insertError = retryLegacy.error;
+    }
+  }
+
   if (insertError || !created) {
+    if (insertError) {
+      console.error("[food-logs] Final insert error:", insertError);
+    }
+    if (uploadedNewImagePath) {
+      await (adminClient ?? supabase).storage
+        .from("food-images")
+        .remove([uploadedNewImagePath]);
+    }
     return NextResponse.json(
-      { ok: false, error: insertError?.message ?? "Failed to create food log" },
+      { ok: false, code: "DB_ERROR" },
       { status: 500 }
     );
   }
 
-  let signedUrl: string | null = null;
-  if (created.image_path) {
-    const { data: signed } = await supabase.storage
-      .from("food-images")
-      .createSignedUrl(created.image_path, 3600);
-    signedUrl = signed?.signedUrl ?? null;
-  }
+  const signedUrlMap = created.image_path
+    ? await createFoodImageSignedUrlMap(supabase, adminClient, user.id, [
+        created.image_path,
+      ])
+    : new Map<string, string>();
+  const signedUrl = created.image_path
+    ? signedUrlMap.get(created.image_path) ?? null
+    : null;
 
   return NextResponse.json(
     {

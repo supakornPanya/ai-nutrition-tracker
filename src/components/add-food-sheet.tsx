@@ -1,15 +1,23 @@
 "use client";
 
+import Link from "next/link";
 import { AlertTriangle, Camera, Sparkles, Star, X } from "lucide-react";
 import { useRef, useState } from "react";
 import type { FoodLogWithSignedUrl } from "@/app/api/food-logs/route";
 import { AIPreviewSheet } from "@/components/ai-preview-sheet";
+import { getDateSourceMeta } from "@/lib/date-source-ui";
 import type { FoodAnalysisOutput } from "@/lib/gemini-schema";
 import {
   compressFoodImage,
   type CompressedFoodImage,
 } from "@/lib/image-pipeline";
-import { bkkDatetimeLocalToIso, toBkkDatetimeLocalValue } from "@/lib/ui-format";
+import {
+  bkkDatetimeLocalToIso,
+  formatBkkTime,
+  formatThaiShortDate,
+  toBkkDatetimeLocalValue,
+} from "@/lib/ui-format";
+import { toBangkokDateKey } from "@/lib/date-bkk";
 import type { FoodLog, MealType } from "@/types/database";
 
 type TabKey = "photo" | "text" | "manual" | "quick";
@@ -20,7 +28,102 @@ type FeedbackState =
   | { kind: "soft_warning"; menuName: string; diffSeconds: number }
   | { kind: "non_food" }
   | { kind: "quota_exceeded" }
-  | { kind: "error"; message: string };
+  | {
+      kind: "error";
+      title: string;
+      message: string;
+      showManualFallback?: boolean;
+      showSettingsLink?: boolean;
+      quotaProtected?: boolean;
+    };
+
+function mapAnalyzeErrorToFeedback(
+  data: { code?: string; reason?: string } | null
+): Extract<FeedbackState, { kind: "error" }> {
+  if (data?.code === "BYOK_REQUIRED") {
+    return {
+      kind: "error",
+      title: "ต้องตั้งค่า API Key ส่วนตัว (BYOK)",
+      message:
+        "ผู้ให้บริการ AI ที่เลือกต้องใส่ API Key ของคุณเองในหน้าตั้งค่า หรือสลับกลับไปใช้ Gemini คีย์เซิร์ฟเวอร์",
+      showSettingsLink: true,
+      showManualFallback: true,
+    };
+  }
+
+  if (data?.code === "PROVIDER_NOT_CONFIGURED") {
+    return {
+      kind: "error",
+      title: "ยังไม่ได้ตั้งค่าคีย์สำหรับ AI นี้",
+      message: "กรุณาใส่ API Key ในหน้าตั้งค่าหรือเลือกใช้ AI ตัวอื่น",
+      showSettingsLink: true,
+      showManualFallback: true,
+    };
+  }
+
+  if (data?.code === "GLOBAL_QUOTA_EXCEEDED") {
+    return {
+      kind: "error",
+      title: "โควตาคีย์เซิร์ฟเวอร์วันนี้เต็มแล้ว",
+      message:
+        "สามารถใส่ API Key ส่วนตัว (BYOK) ในหน้าตั้งค่าเพื่อใช้งานต่อไม่จำกัด หรือกรอกข้อมูลเองด้วยมือ",
+      quotaProtected: true,
+      showSettingsLink: true,
+      showManualFallback: true,
+    };
+  }
+
+  if (data?.code === "AI_ERROR") {
+    if (data.reason === "RATE_LIMITED") {
+      return {
+        kind: "error",
+        title: "ระบบ AI ใช้งานหนาแน่นชั่วคราว",
+        message: "กรุณารอสักครู่แล้วลองใหม่ หรือกรอกข้อมูลเองด้วยมือ",
+        quotaProtected: true,
+        showManualFallback: true,
+      };
+    }
+    if (data.reason === "UNAVAILABLE") {
+      return {
+        kind: "error",
+        title: "เชื่อมต่อบริการ AI ไม่ได้ชั่วคราว",
+        message: "กรุณาลองใหม่อีกครั้ง หรือกรอกข้อมูลเองด้วยมือ",
+        quotaProtected: true,
+        showManualFallback: true,
+      };
+    }
+    return {
+      kind: "error",
+      title: "วิเคราะห์อาหารไม่สำเร็จ",
+      message: "เกิดข้อขัดข้องชั่วคราว กรุณาลองใหม่อีกครั้งหรือกรอกเองด้วยมือ",
+      quotaProtected: true,
+      showManualFallback: true,
+    };
+  }
+
+  if (data?.code === "UNAUTHORIZED") {
+    return {
+      kind: "error",
+      title: "เซสชันหมดอายุ",
+      message: "กรุณาเข้าสู่ระบบใหม่อีกครั้ง",
+    };
+  }
+
+  if (data?.code === "VALIDATION_ERROR") {
+    return {
+      kind: "error",
+      title: "ข้อมูลไม่ครบถ้วน",
+      message: "กรุณาตรวจสอบรูปภาพหรือข้อความแล้วลองใหม่",
+    };
+  }
+
+  return {
+    kind: "error",
+    title: "ไม่สามารถทำรายการได้",
+    message: "เกิดข้อขัดข้องชั่วคราว กรุณาลองใหม่อีกครั้ง",
+    showManualFallback: true,
+  };
+}
 
 interface AddFoodSheetProps {
   quotaLabel: string;
@@ -88,7 +191,8 @@ export function AddFoodSheet({
     } catch {
       setFeedback({
         kind: "error",
-        message: "ไม่สามารถอ่านหรือย่อไฟล์ภาพนี้ได้",
+        title: "เปิดไฟล์รูปภาพไม่สำเร็จ",
+        message: "ไม่สามารถอ่านหรือย่อไฟล์ภาพนี้ได้ กรุณาเลือกรูปอื่น",
       });
     } finally {
       setBusy(false);
@@ -117,9 +221,9 @@ export function AddFoodSheet({
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
 
-      if (data.ok) {
+      if (res.ok && data?.ok) {
         setPreviewState({
           analysis: data.analysis as FoodAnalysisOutput,
           buffetPreset: data.buffetPreset as FoodAnalysisOutput,
@@ -130,31 +234,30 @@ export function AddFoodSheet({
         return;
       }
 
-      if (data.code === "DUPLICATE_IMAGE") {
+      if (data?.code === "DUPLICATE_IMAGE") {
         setFeedback({
           kind: "duplicate",
           menuName: data.matchedLog?.menu_name ?? "รายการเดิม",
         });
-      } else if (data.code === "SOFT_WARNING_TIME") {
+      } else if (data?.code === "SOFT_WARNING_TIME") {
         setFeedback({
           kind: "soft_warning",
           menuName: data.matchedLog?.menu_name ?? "มื้อก่อนหน้า",
           diffSeconds: data.diffSeconds ?? 0,
         });
-      } else if (data.code === "NOT_FOOD") {
+      } else if (data?.code === "NOT_FOOD") {
         setFeedback({ kind: "non_food" });
-      } else if (data.code === "QUOTA_EXCEEDED") {
+      } else if (data?.code === "QUOTA_EXCEEDED") {
         setFeedback({ kind: "quota_exceeded" });
       } else {
-        setFeedback({
-          kind: "error",
-          message: "วิเคราะห์ไม่สำเร็จ (ไม่หักโควตา AI) กรุณาลองใหม่",
-        });
+        setFeedback(mapAnalyzeErrorToFeedback(data));
       }
     } catch {
       setFeedback({
         kind: "error",
-        message: "เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ",
+        title: "เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ",
+        message: "กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่",
+        showManualFallback: true,
       });
     } finally {
       setBusy(false);
@@ -180,20 +283,26 @@ export function AddFoodSheet({
           fat_g: Math.max(0, Number(manualF) || 0),
           note: note.trim() || null,
           eaten_at: bkkDatetimeLocalToIso(manualTime),
+          eaten_at_source: "manual",
         }),
       });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
         setFeedback({
           kind: "error",
-          message: data.error ?? "บันทึกข้อมูลไม่สำเร็จ",
+          title: "บันทึกข้อมูลไม่สำเร็จ",
+          message: "กรุณาตรวจสอบข้อมูลแล้วลองใหม่อีกครั้ง",
         });
         setBusy(false);
         return;
       }
       onSaved(data.log as FoodLogWithSignedUrl, false);
     } catch {
-      setFeedback({ kind: "error", message: "เกิดข้อผิดพลาดในการเชื่อมต่อ" });
+      setFeedback({
+        kind: "error",
+        title: "เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ",
+        message: "เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาลองใหม่",
+      });
       setBusy(false);
     }
   }
@@ -217,20 +326,26 @@ export function AddFoodSheet({
           breakdown: item.breakdown,
           image_path: item.image_path,
           eaten_at: new Date().toISOString(),
+          eaten_at_source: "upload_now",
         }),
       });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
         setFeedback({
           kind: "error",
-          message: data.error ?? "บันทึก Quick Add ไม่สำเร็จ",
+          title: "บันทึก Quick Add ไม่สำเร็จ",
+          message: "กรุณาลองใหม่อีกครั้ง",
         });
         setBusy(false);
         return;
       }
       onSaved(data.log as FoodLogWithSignedUrl, false);
     } catch {
-      setFeedback({ kind: "error", message: "เกิดข้อผิดพลาดในการเชื่อมต่อ" });
+      setFeedback({
+        kind: "error",
+        title: "เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ",
+        message: "เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาลองใหม่",
+      });
       setBusy(false);
     }
   }
@@ -409,9 +524,40 @@ export function AddFoodSheet({
         )}
 
         {feedback.kind === "error" && (
-          <p className="mb-3 rounded-xl border border-rose/40 bg-rose-soft px-3 py-2 text-xs text-rose">
-            {feedback.message}
-          </p>
+          <div className="mb-3 space-y-2 rounded-2xl border border-rose bg-rose-soft/50 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-bold text-rose">{feedback.title}</p>
+              {feedback.quotaProtected && (
+                <span className="shrink-0 text-[11px] font-semibold text-teal">
+                  ไม่หักโควตา AI
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-ink-secondary">{feedback.message}</p>
+            <div className="flex flex-wrap gap-2">
+              {feedback.showSettingsLink && (
+                <Link
+                  href="/settings"
+                  onClick={onClose}
+                  className="flex h-9 flex-1 items-center justify-center rounded-xl bg-accent px-3 text-xs font-semibold text-on-accent"
+                >
+                  ไปตั้งค่า AI
+                </Link>
+              )}
+              {feedback.showManualFallback && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab("manual");
+                    setFeedback({ kind: "none" });
+                  }}
+                  className="h-9 flex-1 rounded-xl border border-border-subtle bg-surface px-3 text-xs font-semibold text-ink-primary transition-colors hover:border-border-accent"
+                >
+                  กรอกเองด้วยมือ
+                </button>
+              )}
+            </div>
+          </div>
         )}
 
         {/* TAB 1: Photo AI */}
@@ -427,31 +573,62 @@ export function AddFoodSheet({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="flex w-full flex-col items-center justify-center gap-2 rounded-[14px] border border-border-subtle bg-canvas px-4 py-5 text-center transition-colors hover:border-border-accent"
+              className="flex w-full flex-col items-center justify-center gap-2 rounded-[14px] border border-border-subtle bg-canvas p-3 text-center transition-colors hover:border-border-accent"
             >
-              <Camera className="h-6 w-6 text-ink-primary" strokeWidth={1.8} />
               {compressed ? (
-                <>
-                  <p className="text-[13px] font-semibold text-ink-primary">
-                    พร้อมวิเคราะห์ ({compressed.width}×{compressed.height}px ·{" "}
-                    {Math.round(compressed.blob.size / 1024)} KB)
-                  </p>
-                  <p className="tnum text-[11px] text-teal">
+                <div className="w-full space-y-2 text-left">
+                  <div className="relative overflow-hidden rounded-xl border border-border-subtle bg-surface-elevated">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={`data:${compressed.mimeType};base64,${compressed.base64}`}
+                      alt="ภาพอาหารที่ Encode แล้ว"
+                      className="h-36 w-full object-cover"
+                    />
+                    <span className="tnum absolute bottom-2 right-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-white">
+                      {compressed.width}×{compressed.height} ·{" "}
+                      {compressed.ext.toUpperCase()} ·{" "}
+                      {Math.round(compressed.blob.size / 1024)} KB
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 px-0.5">
+                    <span className="tnum text-[11px] font-semibold text-ink-primary">
+                      {formatThaiShortDate(
+                        toBangkokDateKey(compressed.eatenAt)
+                      )}{" "}
+                      · {formatBkkTime(compressed.eatenAt.toISOString())} น.
+                    </span>
+                    {(() => {
+                      const ds = getDateSourceMeta(
+                        compressed.fromExif ? "image_exif" : "upload_now"
+                      );
+                      return (
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${ds.badgeClass}`}
+                        >
+                          {ds.label}
+                        </span>
+                      );
+                    })()}
+                  </div>
+                  <p className="px-0.5 text-[10px] text-ink-muted">
                     {compressed.fromExif
-                      ? "อ่านเวลา EXIF สำเร็จ"
-                      : "ไม่พบ EXIF ใช้เวลาปัจจุบัน"}{" "}
-                    · แตะเพื่อเปลี่ยนรูป
+                      ? "อ่านวัน-เวลาถ่ายภาพจาก EXIF สำเร็จ • แตะเพื่อเปลี่ยนรูป"
+                      : "รูปนี้ไม่มีข้อมูลวันที่ใน EXIF จึงใช้เวลาปัจจุบันแทน • แตะเพื่อเปลี่ยนรูป"}
                   </p>
-                </>
+                </div>
               ) : (
-                <>
+                <div className="flex flex-col items-center gap-2 py-3">
+                  <Camera
+                    className="h-6 w-6 text-ink-primary"
+                    strokeWidth={1.8}
+                  />
                   <p className="text-[13px] font-semibold text-ink-primary">
                     ถ่ายรูปอาหาร หรือ เลือกจากอัลบั้ม
                   </p>
                   <p className="text-[11px] text-ink-muted">
                     อ่านเวลา EXIF อัตโนมัติ • ย่อภาพ WebP ≤ 768px
                   </p>
-                </>
+                </div>
               )}
             </button>
 
