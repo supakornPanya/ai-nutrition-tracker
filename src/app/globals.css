@@ -5,6 +5,7 @@
  * Synced 1:1 with design/macrolens-demo.figcraft (Variables Collection: Theme)
  */
 :root {
+  color-scheme: light;
   --bg-canvas: #F6F6F7;
   --bg-surface: #FFFFFF;
   --bg-surface-elevated: #ECECEF;
@@ -25,6 +26,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --bg-canvas: #09090B;
   --bg-surface: #121215;
   --bg-surface-elevated: #1C1C20;
@@ -80,4 +82,25 @@ body {
   font-family: var(--font-inter), var(--font-noto-sans-thai), sans-serif;
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
+}
+
+button,
+a,
+[role="button"],
+input,
+select,
+textarea {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

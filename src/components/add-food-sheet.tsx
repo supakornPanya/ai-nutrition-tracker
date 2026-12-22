@@ -11,7 +11,7 @@ import {
   Star,
   X,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FoodLogWithSignedUrl } from "@/app/api/food-logs/route";
 import { AIPreviewSheet } from "@/components/ai-preview-sheet";
 import { getDateSourceMeta } from "@/lib/date-source-ui";
@@ -212,6 +212,15 @@ export function AddFoodSheet({
 
   // Quick Add multiplier
   const [quickMult, setQuickMult] = useState<number>(1);
+
+  useEffect(() => {
+    if (previewState) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose, previewState]);
 
   async function handleFileSelect(file: File | undefined) {
     if (!file) return;
@@ -486,8 +495,13 @@ export function AddFoodSheet({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-[2px]">
-      <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[24px] border-t border-border-subtle bg-surface px-4 pb-8 pt-3">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="บันทึกมื้ออาหาร"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-[2px]"
+    >
+      <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-[24px] border-t border-border-subtle bg-surface px-4 pb-8 pt-3">
         {/* Handle */}
         <div className="mb-3 flex justify-center">
           <div className="h-1 w-10 rounded-full bg-border-subtle" />
@@ -576,7 +590,10 @@ export function AddFoodSheet({
         )}
 
         {feedback.kind === "duplicate" && (
-          <div className="mb-3 space-y-1 rounded-2xl border border-rose bg-rose-soft/50 p-3.5">
+          <div
+            role="alert"
+            className="mb-3 space-y-1 rounded-2xl border border-rose bg-rose-soft/50 p-3.5"
+          >
             <p className="text-xs font-bold text-rose">
               ตรวจพบรูปซ้ำกับรายการ &ldquo;{feedback.menuName}&rdquo;
             </p>
@@ -587,7 +604,10 @@ export function AddFoodSheet({
         )}
 
         {feedback.kind === "non_food" && (
-          <div className="mb-3 space-y-2 rounded-2xl border border-rose bg-rose-soft/50 p-3.5">
+          <div
+            role="alert"
+            className="mb-3 space-y-2 rounded-2xl border border-rose bg-rose-soft/50 p-3.5"
+          >
             <div className="flex items-center justify-between">
               <p className="text-xs font-bold text-rose">ไม่พบอาหารในภาพนี้</p>
               <span className="text-[11px] font-semibold text-teal">
@@ -639,7 +659,10 @@ export function AddFoodSheet({
         )}
 
         {feedback.kind === "error" && (
-          <div className="mb-3 space-y-2 rounded-2xl border border-rose bg-rose-soft/50 p-3.5">
+          <div
+            role="alert"
+            className="mb-3 space-y-2 rounded-2xl border border-rose bg-rose-soft/50 p-3.5"
+          >
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-bold text-rose">{feedback.title}</p>
               {feedback.quotaProtected && (
@@ -1116,7 +1139,7 @@ export function AddFoodSheet({
                 <select
                   value={manualType}
                   onChange={(e) => setManualType(e.target.value as MealType)}
-                  className="h-10 w-full rounded-[10px] border border-border-subtle bg-surface-elevated px-2 text-xs font-semibold text-ink-primary outline-none"
+                  className="h-10 w-full rounded-[10px] border border-border-subtle bg-surface-elevated px-2 text-xs font-semibold text-ink-primary focus-visible:border-border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/35"
                 >
                   <option value="Normal">Normal</option>
                   <option value="Buffet">Buffet</option>

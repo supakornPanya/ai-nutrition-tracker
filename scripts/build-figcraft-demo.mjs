@@ -259,6 +259,8 @@ const ICONS = {
   plus: "M8 2.5v11M2.5 8h11",
   warn: "M8 2L1.5 13.5h13L8 2zm0 4.5v3.5m0 2h.01",
   search: "M7 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm3.6-1.4L14 14",
+  calendar: "M3 4h10a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm0 3h10M5 2v3m6-3v3",
+  share: "M12 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM4 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm8 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5.8 7.1l4.4-1.7M5.8 8.9l4.4 3.2",
   google: "M13.5 8.1c0-.4 0-.8-.1-1.1H8v2.2h3.1a2.7 2.7 0 0 1-1.2 1.8v1.5h1.9c1.1-1 1.7-2.6 1.7-4.4z",
 };
 
@@ -624,13 +626,31 @@ function buildScreen02DailyLog(x, y, name = "02 Daily Food Log (Home)") {
           stroke: m.hasPhoto ? "accent/teal" : "text/muted",
         }),
       ]),
-      vbox(`V2MealBody:${m.title}`, { gap: 2, sizingH: "fill" }, [
+      vbox(`V2MealBody:${m.title}`, { gap: 4, sizingH: "fill" }, [
         hbox(`V2MealTitleRow:${m.title}`, { gap: 6, crossAlign: "center", sizingH: "fill" }, [
           txt(m.title, { size: 13, weight: 600, color: "text/primary" }),
           ...(m.isFav ? [vec(`V2Fav:${m.title}`, ICONS.star, { width: 12, height: 12, stroke: "accent/amber", fill: "accent/amber" })] : []),
           ...(m.isBuffet ? [badge("Buffet", { bg: "accent/amber-soft", fg: "accent/amber", size: 10 })] : []),
         ]),
-        txt(m.meta, { size: 10, weight: 400, numeric: true, color: "text/muted" }),
+        hbox(`V2MacroSplit:${m.title}`, { gap: 8, crossAlign: "center", sizingH: "hug" }, [
+          hbox(`V2P:${m.title}`, { gap: 3, crossAlign: "center", sizingH: "hug" }, [
+            ellipse(`V2PDot:${m.title}`, { width: 5, height: 5, fill: "accent/teal" }),
+            txt("42g", { size: 10, weight: 600, numeric: true, color: "accent/teal" }),
+          ]),
+          hbox(`V2C:${m.title}`, { gap: 3, crossAlign: "center", sizingH: "hug" }, [
+            ellipse(`V2CDot:${m.title}`, { width: 5, height: 5, fill: "accent/amber" }),
+            txt("58g", { size: 10, weight: 600, numeric: true, color: "accent/amber" }),
+          ]),
+          hbox(`V2F:${m.title}`, { gap: 3, crossAlign: "center", sizingH: "hug" }, [
+            ellipse(`V2FDot:${m.title}`, { width: 5, height: 5, fill: "accent/rose" }),
+            txt("18g", { size: 10, weight: 600, numeric: true, color: "accent/rose" }),
+          ]),
+        ]),
+        hbox(`V2SplitBar:${m.title}`, { gap: 2, height: 3, sizingH: "fill", sizingV: "fixed", radius: 99, clip: true }, [
+          rect(`V2SB_P:${m.title}`, { width: 58, height: 3, fill: "accent/teal", sizingH: "fixed", sizingV: "fixed" }),
+          rect(`V2SB_C:${m.title}`, { width: 78, height: 3, fill: "accent/amber", sizingH: "fixed", sizingV: "fixed" }),
+          rect(`V2SB_F:${m.title}`, { width: 42, height: 3, fill: "accent/rose", sizingH: "fixed", sizingV: "fixed" }),
+        ]),
       ]),
       vbox(`V2MealKcal:${m.title}`, { gap: 0, crossAlign: "max", sizingH: "hug" }, [
         txt(m.kcal, { size: 15, weight: 700, numeric: true, color: "text/primary" }),
@@ -650,7 +670,22 @@ function buildScreen02DailyLog(x, y, name = "02 Daily Food Log (Home)") {
       sizingH: "fill",
       sizingV: "fixed",
     }, [
-      txt("พฤ. 17 ธ.ค. ▾", { size: 18, weight: 700, color: "text/primary" }),
+      hbox("V2HeaderLeft", { gap: 8, crossAlign: "center", sizingH: "hug" }, [
+        txt("พฤ. 17 ธ.ค. ▾", { size: 17, weight: 700, color: "text/primary" }),
+        hbox("V2CalBtn", {
+          width: 28,
+          height: 28,
+          fill: "bg/surface",
+          stroke: "border/subtle",
+          radius: 8,
+          mainAlign: "center",
+          crossAlign: "center",
+          sizingH: "fixed",
+          sizingV: "fixed",
+        }, [
+          vec("V2CalIcon", ICONS.calendar, { width: 14, height: 14, stroke: "text/primary" }),
+        ]),
+      ]),
       hbox("V2HeaderRight", { gap: 10, crossAlign: "center", sizingH: "hug" }, [
         hbox("V2QuotaInline", { gap: 6, crossAlign: "center", sizingH: "hug" }, [
           ellipse("V2QuotaDot", { width: 6, height: 6, fill: "accent/teal" }),
@@ -671,32 +706,42 @@ function buildScreen02DailyLog(x, y, name = "02 Daily Food Log (Home)") {
         ]),
       ]),
     ]),
-    // 2. Borderless 7-Day Weekly Strip on Canvas
-    hbox("V2WeekStrip", {
+    // 2. Borderless 7-Day Weekly Strip with < > week shift
+    hbox("V2WeekStripWrap", {
+      gap: 4,
       padding: [2, 0, 4, 0],
       mainAlign: "spaceBetween",
       crossAlign: "center",
       sizingH: "fill",
-    }, weekDays.map((w) => vbox(`V2Day:${w.n}`, {
-      gap: 4,
-      width: 44,
-      padding: [7, 0, 7, 0],
-      fill: w.active ? "accent/primary" : "none",
-      radius: 12,
-      crossAlign: "center",
-      sizingH: "fixed",
-      sizingV: "hug",
-      opacity: !w.logged && !w.active ? 0.55 : 1,
     }, [
-      txt(w.d, { size: 10, weight: w.active ? 700 : 500, color: w.active ? "text/on-accent" : "text/muted" }),
-      txt(w.n, { size: 14, weight: w.active ? 700 : 600, numeric: true, color: w.active ? "text/on-accent" : "text/secondary" }),
-      ellipse(`V2Dot:${w.n}`, {
-        width: 4,
-        height: 4,
-        fill: w.active ? "text/on-accent" : "text/muted",
-        opacity: w.logged ? 1 : 0,
-      }),
-    ]))),
+      txt("‹", { size: 18, weight: 700, color: "text/secondary", width: 16, align: "center" }),
+      hbox("V2WeekStrip", {
+        gap: 2,
+        mainAlign: "spaceBetween",
+        crossAlign: "center",
+        sizingH: "fill",
+      }, weekDays.map((w) => vbox(`V2Day:${w.n}`, {
+        gap: 4,
+        width: 42,
+        padding: [7, 0, 7, 0],
+        fill: w.active ? "accent/primary" : "none",
+        radius: 12,
+        crossAlign: "center",
+        sizingH: "fixed",
+        sizingV: "hug",
+        opacity: !w.logged && !w.active ? 0.55 : 1,
+      }, [
+        txt(w.d, { size: 10, weight: w.active ? 700 : 500, color: w.active ? "text/on-accent" : "text/muted" }),
+        txt(w.n, { size: 14, weight: w.active ? 700 : 600, numeric: true, color: w.active ? "text/on-accent" : "text/secondary" }),
+        ellipse(`V2Dot:${w.n}`, {
+          width: 4,
+          height: 4,
+          fill: w.active ? "text/on-accent" : "text/muted",
+          opacity: w.logged ? 1 : 0,
+        }),
+      ]))),
+      txt("›", { size: 18, weight: 700, color: "text/secondary", width: 16, align: "center" }),
+    ]),
     // 3. Single Calm Hero Calorie & Macro Card
     vbox("V2HeroCard", {
       gap: 14,
@@ -896,8 +941,8 @@ function buildScreen04AIPreview(x, y, name = "04 AI Preview & Confirm") {
     v2Header("‹ ตรวจสอบก่อนบันทึก", "12:14 · EXIF"),
     // Encoded Food Image Banner
     hbox("PreviewImageBanner", {
-      height: 84,
-      padding: 12,
+      height: 68,
+      padding: 10,
       fill: "bg/surface-elevated",
       stroke: "border/subtle",
       radius: 16,
@@ -947,7 +992,7 @@ function buildScreen04AIPreview(x, y, name = "04 AI Preview & Confirm") {
     // AI Visual Explanation Card
     vbox("AiExplainCard", {
       gap: 4,
-      padding: 12,
+      padding: 10,
       fill: "bg/surface",
       stroke: "border/subtle",
       radius: 14,
@@ -994,10 +1039,25 @@ function buildScreen04AIPreview(x, y, name = "04 AI Preview & Confirm") {
         txt("แยกส่วนประกอบ (Auto-Sum)", { size: 12, weight: 700, color: "text/primary" }),
         badge("+ เพิ่มวัตถุดิบ", { bg: "bg/surface-elevated", fg: "text/primary", size: 10 }),
       ]),
+      hbox("BDDeltaStrip", {
+        padding: [5, 10, 5, 10],
+        fill: "accent/teal-soft",
+        radius: 9,
+        mainAlign: "spaceBetween",
+        crossAlign: "center",
+        sizingH: "fill",
+      }, [
+        txt("อัปเดต \"ไข่ดาว\" แล้ว · ยอดรวม +75 kcal", { size: 10, weight: 600, numeric: true, color: "accent/teal" }),
+        txt("ย้อนกลับ", { size: 10, weight: 700, color: "text/primary" }),
+      ]),
       ...breakdownItems.map((b, idx) => vbox(`BDWrap:${b.item}`, { gap: 0, sizingH: "fill" }, [
-        hbox(`BD:${b.item}`, { padding: [7, 0, 7, 0], mainAlign: "spaceBetween", crossAlign: "center", sizingH: "fill" }, [
+        hbox(`BD:${b.item}`, { padding: [6, 0, 6, 0], mainAlign: "spaceBetween", crossAlign: "center", sizingH: "fill" }, [
           vbox("BDLeft", { gap: 1, sizingH: "fill" }, [
-            txt(b.item, { size: 12, weight: 600, color: "text/primary" }),
+            hbox(`BDTitleRow:${b.item}`, { gap: 6, crossAlign: "center", sizingH: "hug" }, [
+              txt(b.item, { size: 12, weight: 600, color: "text/primary" }),
+              ...(idx === 1 ? [badge("เพิ่มใหม่", { bg: "accent/teal-soft", fg: "accent/teal", size: 9 })] : []),
+              ...(idx === 2 ? [badge("แก้ไขแล้ว", { bg: "accent/amber-soft", fg: "accent/amber", size: 9 })] : []),
+            ]),
             txt(`${b.portion}  ·  ${b.meta}`, { size: 10, numeric: true, color: "text/muted" }),
           ]),
           txt(`${b.kcal} kcal`, { size: 12, weight: 700, numeric: true, color: "text/primary" }),
@@ -1007,8 +1067,8 @@ function buildScreen04AIPreview(x, y, name = "04 AI Preview & Confirm") {
     ]),
     // 3-State Date & Time Strip
     vbox("MetaEditRow", {
-      gap: 6,
-      padding: 12,
+      gap: 5,
+      padding: 10,
       fill: "bg/surface",
       stroke: "border/subtle",
       radius: 14,
@@ -1446,10 +1506,10 @@ function buildScreen09SearchHistory(x, y) {
       txt("ค้นหาชื่อเมนู, หมายเหตุ, หรือคำอธิบาย AI...", { size: 12, color: "text/muted" }),
     ]),
     hbox("FilterChips", { gap: 6, sizingH: "fill" }, [
-      badge("ทั้งหมด", { bg: "accent/primary", fg: "text/on-accent", size: 10 }),
-      badge("Photo AI", { bg: "bg/surface", fg: "text/secondary", stroke: "border/subtle", size: 10 }),
-      badge("บาร์โค้ด", { bg: "bg/surface", fg: "text/secondary", stroke: "border/subtle", size: 10 }),
-      badge("ปักดาว ★", { bg: "bg/surface", fg: "text/secondary", stroke: "border/subtle", size: 10 }),
+      badge("Photo AI ✓", { bg: "accent/primary", fg: "text/on-accent", size: 10 }),
+      badge("บาร์โค้ด ✓", { bg: "accent/primary", fg: "text/on-accent", size: 10 }),
+      badge("ปักดาว ★ ✓", { bg: "accent/amber-soft", fg: "accent/amber", size: 10 }),
+      badge("ล้าง (3)", { bg: "bg/surface", fg: "text/secondary", stroke: "border/subtle", size: 10 }),
     ]),
     hbox("SearchSummaryStrip", {
       padding: [10, 12, 10, 12],
@@ -1486,6 +1546,244 @@ function buildScreen09SearchHistory(x, y) {
       ]),
       ...(idx === results.length - 1 ? [] : [divider(`SRDiv:${r.title}`)]),
     ]))),
+  ], { showNav: false });
+}
+
+function buildScreen10IngredientEditor(x, y) {
+  const labeledInput = (label, val, unit, labelColor = "text/secondary", width) => vbox(`Field:${label}`, {
+    gap: 4,
+    sizingH: width ? "fixed" : "fill",
+    ...(width ? { width } : {}),
+  }, [
+    txt(label, { size: 10, weight: 600, color: labelColor }),
+    hbox(`Box:${label}`, {
+      height: 34,
+      padding: [0, 10, 0, 10],
+      fill: "bg/surface-elevated",
+      stroke: "border/subtle",
+      radius: 9,
+      mainAlign: "spaceBetween",
+      crossAlign: "center",
+      sizingH: "fill",
+      sizingV: "fixed",
+    }, [
+      txt(val, { size: 12, weight: 600, numeric: Boolean(unit), color: "text/primary" }),
+      ...(unit ? [txt(unit, { size: 10, color: "text/muted" })] : []),
+    ]),
+  ]);
+
+  const formCard = (modeTitle, itemVal, portionVal, kcalVal, pVal, cVal, fVal, deltaText, ctaLabel) => vbox(`FormCard:${modeTitle}`, {
+    gap: 8,
+    padding: 12,
+    fill: "bg/surface",
+    stroke: "border/accent",
+    radius: 14,
+    sizingH: "fill",
+  }, [
+    txt(modeTitle, { size: 12, weight: 700, color: "text/primary" }),
+    hbox(`Row1:${modeTitle}`, { gap: 8, sizingH: "fill" }, [
+      labeledInput("ชื่อวัตถุดิบ *", itemVal, undefined, "text/secondary"),
+      labeledInput("ปริมาณ", portionVal, undefined, "text/secondary", 104),
+    ]),
+    hbox(`Row2A:${modeTitle}`, { gap: 8, sizingH: "fill" }, [
+      labeledInput("แคลอรี่ *", kcalVal, "kcal", "text/primary"),
+      labeledInput("โปรตีน", pVal, "g", "accent/teal"),
+    ]),
+    hbox(`Row2B:${modeTitle}`, { gap: 8, sizingH: "fill" }, [
+      labeledInput("คาร์บ", cVal, "g", "accent/amber"),
+      labeledInput("ไขมัน", fVal, "g", "accent/rose"),
+    ]),
+    hbox(`PreviewDelta:${modeTitle}`, {
+      padding: [6, 10, 6, 10],
+      fill: "bg/canvas",
+      radius: 8,
+      mainAlign: "spaceBetween",
+      sizingH: "fill",
+    }, [
+      txt(deltaText, { size: 10, weight: 600, numeric: true, color: "accent/teal" }),
+      txt("Auto-Sum", { size: 10, color: "text/muted" }),
+    ]),
+    hbox(`Actions:${modeTitle}`, { gap: 8, mainAlign: "max", sizingH: "fill" }, [
+      badge("ยกเลิก", { bg: "bg/surface-elevated", fg: "text/secondary", size: 11 }),
+      badge(ctaLabel, { bg: "accent/primary", fg: "text/on-accent", size: 11 }),
+    ]),
+  ]);
+
+  return phoneScreen("10 Ingredient Editor (Inline Form)", x, y, [
+    v2Header("แก้/เพิ่มวัตถุดิบ", "2×2 Form"),
+    formCard("แก้ไขวัตถุดิบ: ไข่ไก่", "ไข่ไก่", "2 ฟอง", "210", "18", "1.5", "15", "ยอดรวมใหม่: 690 kcal (+105)", "บันทึกการแก้ไข"),
+    formCard("เพิ่มวัตถุดิบใหม่", "อะโวคาโด", "0.5 ลูก", "120", "1.5", "6", "11", "ยอดรวมใหม่: 810 kcal (+120)", "เพิ่มวัตถุดิบ"),
+  ], { showNav: false });
+}
+
+function buildScreen11CalendarHeatmap(x, y) {
+  const dowLabels = ["จ", "อ", "พ", "พฤ", "ศ", "ส", "อา"];
+  const weeks = [
+    [
+      { d: "30", k: "", st: "empty", dim: true },
+      { d: "1", k: "2.1k", st: "on" },
+      { d: "2", k: "1.9k", st: "on" },
+      { d: "3", k: "2.5k", st: "over" },
+      { d: "4", k: "1.4k", st: "under" },
+      { d: "5", k: "2.0k", st: "on" },
+      { d: "6", k: "2.2k", st: "on" },
+    ],
+    [
+      { d: "7", k: "2.1k", st: "on" },
+      { d: "8", k: "1.6k", st: "under" },
+      { d: "9", k: "2.0k", st: "on" },
+      { d: "10", k: "2.2k", st: "on" },
+      { d: "11", k: "2.6k", st: "over" },
+      { d: "12", k: "1.9k", st: "on" },
+      { d: "13", k: "", st: "empty" },
+    ],
+    [
+      { d: "14", k: "2.1k", st: "on" },
+      { d: "15", k: "2.0k", st: "on" },
+      { d: "16", k: "1.9k", st: "on" },
+      { d: "17", k: "2.2k", st: "on", active: true },
+      { d: "18", k: "2.4k", st: "over" },
+      { d: "19", k: "1.5k", st: "under" },
+      { d: "20", k: "2.0k", st: "on" },
+    ],
+    [
+      { d: "21", k: "2.1k", st: "on" },
+      { d: "22", k: "1.8k", st: "under" },
+      { d: "23", k: "", st: "empty" },
+      { d: "24", k: "", st: "empty" },
+      { d: "25", k: "", st: "empty" },
+      { d: "26", k: "", st: "empty" },
+      { d: "27", k: "", st: "empty" },
+    ],
+  ];
+
+  const cellStyle = (st) => {
+    if (st === "on") return { fill: "accent/teal-soft", stroke: "accent/teal", fg: "accent/teal" };
+    if (st === "under") return { fill: "accent/amber-soft", stroke: "accent/amber", fg: "accent/amber" };
+    if (st === "over") return { fill: "accent/rose-soft", stroke: "accent/rose", fg: "accent/rose" };
+    return { fill: "bg/surface-elevated", stroke: "border/subtle", fg: "text/muted" };
+  };
+
+  return phoneScreen("11 Calendar Heatmap (Monthly)", x, y, [
+    v2Header("ปฏิทินสถิติ", "เดือนนี้"),
+    // Month switcher
+    hbox("CalMonthNav", { mainAlign: "spaceBetween", crossAlign: "center", sizingH: "fill" }, [
+      badge("‹", { bg: "bg/surface", fg: "text/primary", stroke: "border/subtle", size: 13 }),
+      txt("ธันวาคม 2026", { size: 16, weight: 700, color: "text/primary" }),
+      badge("›", { bg: "bg/surface", fg: "text/primary", stroke: "border/subtle", size: 13 }),
+    ]),
+    // 3 Athletic KPI Telemetry tiles
+    hbox("CalKpiRow", { gap: 8, sizingH: "fill" }, [
+      vbox("KpiOn", { gap: 2, padding: 10, fill: "accent/teal-soft", stroke: "accent/teal", radius: 12, crossAlign: "center", sizingH: "fill" }, [
+        txt("13 วัน", { size: 16, weight: 700, numeric: true, color: "accent/teal" }),
+        txt("ตรงเป้า", { size: 10, color: "text/secondary" }),
+      ]),
+      vbox("KpiLogged", { gap: 2, padding: 10, fill: "bg/surface", stroke: "border/subtle", radius: 12, crossAlign: "center", sizingH: "fill" }, [
+        txt("20 วัน", { size: 16, weight: 700, numeric: true, color: "text/primary" }),
+        txt("บันทึกแล้ว", { size: 10, color: "text/secondary" }),
+      ]),
+      vbox("KpiStreak", { gap: 2, padding: 10, fill: "accent/amber-soft", stroke: "accent/amber", radius: 12, crossAlign: "center", sizingH: "fill" }, [
+        txt("9 วัน", { size: 16, weight: 700, numeric: true, color: "accent/amber" }),
+        txt("Streak", { size: 10, color: "text/secondary" }),
+      ]),
+    ]),
+    // Weekday headers
+    hbox("CalDowRow", { gap: 4, sizingH: "fill" }, dowLabels.map((lbl) => (
+      txt(lbl, { size: 10, weight: 600, color: "text/muted", align: "center", sizingH: "fill" })
+    ))),
+    // Calendar cells
+    vbox("CalGrid", { gap: 6, sizingH: "fill" }, weeks.map((wk, wi) => (
+      hbox(`CalWeek:${wi}`, { gap: 5, sizingH: "fill" }, wk.map((c) => {
+        const s = cellStyle(c.st);
+        return vbox(`CalCell:${c.d}`, {
+          gap: 3,
+          height: 54,
+          padding: [6, 2, 6, 2],
+          fill: s.fill,
+          stroke: c.active ? "accent/primary" : s.stroke,
+          strokeWeight: c.active ? 2 : 1,
+          radius: 11,
+          mainAlign: "center",
+          crossAlign: "center",
+          sizingH: "fill",
+          sizingV: "fixed",
+          opacity: c.dim ? 0.35 : 1,
+        }, [
+          txt(c.d, { size: 12, weight: c.active ? 700 : 600, numeric: true, color: c.active ? "text/primary" : "text/secondary" }),
+          txt(c.k || "—", { size: 9, weight: 600, numeric: true, color: s.fg }),
+        ]);
+      }))
+    ))),
+    // Legend
+    hbox("CalLegend", { gap: 8, padding: 12, fill: "bg/surface", stroke: "border/subtle", radius: 12, mainAlign: "spaceBetween", sizingH: "fill" }, [
+      hbox("LegOn", { gap: 4, sizingH: "hug" }, [ellipse("LO", { width: 8, height: 8, fill: "accent/teal" }), txt("ตรงเป้า", { size: 10, color: "text/secondary" })]),
+      hbox("LegUn", { gap: 4, sizingH: "hug" }, [ellipse("LU", { width: 8, height: 8, fill: "accent/amber" }), txt("ต่ำกว่าเป้า", { size: 10, color: "text/secondary" })]),
+      hbox("LegOv", { gap: 4, sizingH: "hug" }, [ellipse("LV", { width: 8, height: 8, fill: "accent/rose" }), txt("เกินเป้า", { size: 10, color: "text/secondary" })]),
+      hbox("LegEm", { gap: 4, sizingH: "hug" }, [ellipse("LE", { width: 8, height: 8, fill: "border/subtle" }), txt("ว่าง", { size: 10, color: "text/secondary" })]),
+    ]),
+  ], { showNav: false });
+}
+
+function buildScreen12ShareCard(x, y) {
+  return phoneScreen("12 Strava Share Card", x, y, [
+    v2Header("แชร์เมนูอาหาร", "PNG 4:5"),
+    // Mode switcher
+    hbox("ShareModeSeg", { gap: 4, padding: 4, fill: "bg/surface", stroke: "border/subtle", radius: 12, sizingH: "fill" }, [
+      hbox("ModePhoto", { padding: [7, 8, 7, 8], fill: "accent/primary", radius: 9, mainAlign: "center", sizingH: "fill" }, [
+        txt("Photo Overlay (Strava)", { size: 11, weight: 700, color: "text/on-accent" }),
+      ]),
+      hbox("ModeStat", { padding: [7, 8, 7, 8], radius: 9, mainAlign: "center", sizingH: "fill" }, [
+        txt("Stat Card (คลีน)", { size: 11, weight: 600, color: "text/secondary" }),
+      ]),
+    ]),
+    // Strava-style Share Card Preview
+    vbox("StravaCardCanvas", {
+      gap: 14,
+      height: 410,
+      padding: 20,
+      fill: "bg/surface-elevated",
+      stroke: "border/accent",
+      radius: 22,
+      mainAlign: "spaceBetween",
+      sizingH: "fill",
+      sizingV: "fixed",
+    }, [
+      hbox("CardBrandTop", { mainAlign: "spaceBetween", crossAlign: "center", sizingH: "fill" }, [
+        badge("MACROLENS", { bg: "accent/primary", fg: "text/on-accent", numeric: true, size: 10 }),
+        txt("20 ธ.ค. 2026 · 12:14", { size: 11, numeric: true, color: "text/secondary" }),
+      ]),
+      vbox("CardTelemetryBottom", { gap: 10, sizingH: "fill" }, [
+        txt("ข้าวกะเพราอกไก่ไข่ดาว", { size: 20, weight: 700, color: "text/primary" }),
+        hbox("CardHeroKcal", { gap: 6, crossAlign: "baseline", sizingH: "hug" }, [
+          txt("585", { size: 46, weight: 700, numeric: true, color: "text/primary" }),
+          txt("kcal", { size: 15, weight: 600, color: "text/secondary" }),
+        ]),
+        hbox("CardMacroRow", { gap: 16, sizingH: "fill" }, [
+          vbox("CM_P", { gap: 2, sizingH: "fill" }, [
+            txt("โปรตีน", { size: 10, color: "accent/teal" }),
+            txt("42g", { size: 20, weight: 700, numeric: true, color: "text/primary" }),
+          ]),
+          vbox("CM_C", { gap: 2, sizingH: "fill" }, [
+            txt("คาร์บ", { size: 10, color: "accent/amber" }),
+            txt("58g", { size: 20, weight: 700, numeric: true, color: "text/primary" }),
+          ]),
+          vbox("CM_F", { gap: 2, sizingH: "fill" }, [
+            txt("ไขมัน", { size: 10, color: "accent/rose" }),
+            txt("18g", { size: 20, weight: 700, numeric: true, color: "text/primary" }),
+          ]),
+        ]),
+        hbox("CardSplitBar", { gap: 2, height: 6, sizingH: "fill", sizingV: "fixed", radius: 99, clip: true }, [
+          rect("CSB_P", { width: 92, height: 6, fill: "accent/teal", sizingH: "fixed", sizingV: "fixed" }),
+          rect("CSB_C", { width: 128, height: 6, fill: "accent/amber", sizingH: "fixed", sizingV: "fixed" }),
+          rect("CSB_F", { width: 88, height: 6, fill: "accent/rose", sizingH: "fixed", sizingV: "fixed" }),
+        ]),
+      ]),
+    ]),
+    button("แชร์ลงแอป", { variant: "primary", height: 44, size: 13 }),
+    hbox("ShareSubBtns", { gap: 8, sizingH: "fill" }, [
+      button("บันทึก PNG", { variant: "secondary", height: 40, size: 12 }),
+      button("คัดลอกข้อความ", { variant: "secondary", height: 40, size: 12 }),
+    ]),
   ], { showNav: false });
 }
 
@@ -1745,6 +2043,9 @@ function main() {
   pass1.push({ command: "node.create", params: buildScreen07Settings(colX(2), rowY(1)) });
   pass1.push({ command: "node.create", params: buildScreen08EdgeCases(colX(3), rowY(1)) });
   pass1.push({ command: "node.create", params: buildScreen09SearchHistory(colX(4), rowY(0)) });
+  pass1.push({ command: "node.create", params: buildScreen10IngredientEditor(colX(4), rowY(1)) });
+  pass1.push({ command: "node.create", params: buildScreen11CalendarHeatmap(colX(0), rowY(2)) });
+  pass1.push({ command: "node.create", params: buildScreen12ShareCard(colX(1), rowY(2)) });
 
   // Page 3: Light Mode Showcase
   pass1.push({ command: "page.add", params: { name: "03 — Light Mode Showcase" } });

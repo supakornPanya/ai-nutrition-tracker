@@ -29,6 +29,7 @@ export async function GET(request: Request) {
   const q = sanitizeSearchTerm(qRaw);
   const from = searchParams.get("from");
   const to = searchParams.get("to");
+  const sourcesParam = searchParams.get("sources");
   const source = searchParams.get("source");
   const mealType = searchParams.get("mealType");
   const favoriteOnly =
@@ -55,7 +56,15 @@ export async function GET(request: Request) {
   if (to && /^\d{4}-\d{2}-\d{2}$/.test(to)) {
     query = query.lte("eaten_at", getBangkokDayRangeUtc(to).endIso);
   }
-  if (source && VALID_SOURCES.has(source as FoodSource)) {
+  if (sourcesParam) {
+    const selectedSources = sourcesParam
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s): s is FoodSource => VALID_SOURCES.has(s as FoodSource));
+    if (selectedSources.length > 0) {
+      query = query.in("source", selectedSources);
+    }
+  } else if (source && VALID_SOURCES.has(source as FoodSource)) {
     query = query.eq("source", source);
   }
   if (mealType === "Normal" || mealType === "Buffet") {

@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Check,
   ChevronLeft,
   Expand,
   Pencil,
@@ -11,8 +10,13 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FoodLogWithSignedUrl } from "@/app/api/food-logs/route";
+import {
+  IngredientFormCard,
+  type IngredientFormValues,
+  type IngredientLiveSummary,
+} from "@/components/ingredient-form-card";
 import { getDateSourceMeta } from "@/lib/date-source-ui";
 import type { FoodAnalysisOutput } from "@/lib/gemini-schema";
 import type { CompressedFoodImage } from "@/lib/image-pipeline";
@@ -78,6 +82,15 @@ export function AIPreviewSheet({
   const [error, setError] = useState<string | null>(null);
   const [zoomOpen, setZoomOpen] = useState(false);
 
+  useEffect(() => {
+    if (!zoomOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setZoomOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [zoomOpen]);
+
   // Fix with AI state
   const [freeFixToken, setFreeFixToken] = useState<string | null>(
     initialFreeFixToken
@@ -89,19 +102,23 @@ export function AIPreviewSheet({
     useState<FoodAnalysisOutput | null>(null);
 
   // Free-form ingredient editor state
-  const [editingIndex, setEditingIndex] = useState<number | null>(null);
-  const [editRowDraft, setEditRowDraft] = useState<FoodBreakdownItem | null>(
-    null
+  const [rowStatuses, setRowStatuses] = useState<Array<"ai" | "edited" | "added">>(
+    () =>
+      (initialAnalysis.meal_type === "Buffet"
+        ? buffetPreset.breakdown
+        : initialAnalysis.breakdown
+      ).map(() => "ai")
   );
+  const [lastBreakdownChange, setLastBreakdownChange] = useState<{
+    message: string;
+    previousDraft: FoodAnalysisOutput;
+    previousStatuses: Array<"ai" | "edited" | "added">;
+  } | null>(null);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [editRowValues, setEditRowValues] =
+    useState<IngredientFormValues | null>(null);
   const [addingIngredient, setAddingIngredient] = useState(false);
-  const [newIngredient, setNewIngredient] = useState<{
-    item: string;
-    portion: string;
-    kcal: string;
-    protein_g: string;
-    carb_g: string;
-    fat_g: string;
-  }>({
+  const [newIngredient, setNewIngredient] = useState<IngredientFormValues>({
     item: "",
     portion: "1 ส่วน",
     kcal: "",
@@ -114,8 +131,49 @@ export function AIPreviewSheet({
     ? `data:${compressedImage.mimeType};base64,${compressedImage.base64}`
     : null;
 
-  function applyBreakdownWithAutoSum(nextBreakdown: FoodBreakdownItem[]) {
+  function toBreakdownItem(vals: IngredientFormValues): FoodBreakdownItem {
+    return {
+      item: vals.item.trim() || "วัตถุดิบ",
+      portion: vals.portion.trim() || "1 ส่วน",
+      kcal: Math.max(0, Math.round(Number(vals.kcal) || 0)),
+      protein_g: Math.max(0, Number(vals.protein_g) || 0),
+      carb_g: Math.max(0, Number(vals.carb_g) || 0),
+      fat_g: Math.max(0, Number(vals.fat_g) || 0),
+    };
+  }
+
+  function computeLiveSummary(
+    candidateBreakdown: FoodBreakdownItem[]
+  ): IngredientLiveSummary {
+    const next = sumBreakdownNutrition(candidateBreakdown);
+    return {
+      nextKcal: next.kcal,
+      deltaKcal: next.kcal - draft.kcal,
+      deltaProtein: Math.round((next.protein_g - draft.protein_g) * 10) / 10,
+      deltaCarb: Math.round((next.carb_g - draft.carb_g) * 10) / 10,
+      deltaFat: Math.round((next.fat_g - draft.fat_g) * 10) / 10,
+    };
+  }
+
+  function formatSignedKcal(n: number): string {
+    return n > 0 ? `+${n}` : String(n);
+  }
+
+  function applyBreakdownWithAutoSum(
+    nextBreakdown: FoodBreakdownItem[],
+    nextStatuses: Array<"ai" | "edited" | "added">,
+    changeMessage: string
+  ) {
+    const prevSnapshot = draft;
+    const prevStatuses = rowStatuses;
     const totals = sumBreakdownNutrition(nextBreakdown);
+    const deltaKcal = totals.kcal - prevSnapshot.kcal;
+    setLastBreakdownChange({
+      message: `${changeMessage} • ยอดรวม ${formatSignedKcal(deltaKcal)} kcal`,
+      previousDraft: prevSnapshot,
+      previousStatuses: prevStatuses,
+    });
+    setRowStatuses(nextStatuses);
     setDraft((prev) => ({
       ...prev,
       breakdown: nextBreakdown,
@@ -126,18 +184,35 @@ export function AIPreviewSheet({
     }));
   }
 
+  function handleUndoBreakdownChange() {
+    if (!lastBreakdownChange) return;
+    setDraft(lastBreakdownChange.previousDraft);
+    setRowStatuses(lastBreakdownChange.previousStatuses);
+    setLastBreakdownChange(null);
+    setEditingIndex(null);
+    setEditRowValues(null);
+  }
+
   function handleMultiplier(nextMult: number) {
     setMultiplier(nextMult);
     setEditingIndex(null);
+    setEditRowValues(null);
+    setLastBreakdownChange(null);
     const base = useBuffetPreset ? buffetPreset : baseAnalysis;
-    setDraft(scaleNutritionPreview(base, nextMult));
+    const scaled = scaleNutritionPreview(base, nextMult);
+    setDraft(scaled);
+    setRowStatuses(scaled.breakdown.map(() => "ai"));
   }
 
   function handleToggleBuffetPreset(nextChecked: boolean) {
     setUseBuffetPreset(nextChecked);
     setEditingIndex(null);
+    setEditRowValues(null);
+    setLastBreakdownChange(null);
     const base = nextChecked ? buffetPreset : baseAnalysis;
-    setDraft(scaleNutritionPreview(base, multiplier));
+    const scaled = scaleNutritionPreview(base, multiplier);
+    setDraft(scaled);
+    setRowStatuses(scaled.breakdown.map(() => "ai"));
   }
 
   function handleRestoreExifTime() {
@@ -186,7 +261,10 @@ export function AIPreviewSheet({
       setBaseAnalysis(updated);
       setMultiplier(1);
       setDraft(updated);
+      setRowStatuses(updated.breakdown.map(() => "ai"));
+      setLastBreakdownChange(null);
       setEditingIndex(null);
+      setEditRowValues(null);
       setFixInstruction("");
       if (data.usedFreeFix) {
         setFreeFixToken(null);
@@ -205,6 +283,8 @@ export function AIPreviewSheet({
     if (!previousDraft) return;
     setDraft(previousDraft);
     setBaseAnalysis(previousDraft);
+    setRowStatuses(previousDraft.breakdown.map(() => "ai"));
+    setLastBreakdownChange(null);
     setPreviousDraft(null);
     setFixFeedback("ย้อนกลับค่าก่อนหน้าแล้ว");
   }
@@ -212,49 +292,59 @@ export function AIPreviewSheet({
   function startEditRow(index: number) {
     const row = draft.breakdown[index];
     if (!row) return;
+    setAddingIngredient(false);
     setEditingIndex(index);
-    setEditRowDraft({ ...row });
+    setEditRowValues({
+      item: row.item,
+      portion: row.portion,
+      kcal: String(row.kcal),
+      protein_g: String(row.protein_g),
+      carb_g: String(row.carb_g),
+      fat_g: String(row.fat_g),
+    });
   }
 
   function saveEditRow() {
-    if (editingIndex === null || !editRowDraft) return;
-    const cleaned: FoodBreakdownItem = {
-      item: editRowDraft.item.trim() || "วัตถุดิบ",
-      portion: editRowDraft.portion.trim() || "1 ส่วน",
-      kcal: Math.max(0, Math.round(Number(editRowDraft.kcal) || 0)),
-      protein_g: Math.max(0, Number(editRowDraft.protein_g) || 0),
-      carb_g: Math.max(0, Number(editRowDraft.carb_g) || 0),
-      fat_g: Math.max(0, Number(editRowDraft.fat_g) || 0),
-    };
+    if (editingIndex === null || !editRowValues) return;
+    const cleaned = toBreakdownItem(editRowValues);
     const next = draft.breakdown.map((b, idx) =>
       idx === editingIndex ? cleaned : b
     );
-    applyBreakdownWithAutoSum(next);
+    const nextStatuses = draft.breakdown.map((_, idx) =>
+      idx === editingIndex ? ("edited" as const) : (rowStatuses[idx] ?? "ai")
+    );
+    applyBreakdownWithAutoSum(
+      next,
+      nextStatuses,
+      `อัปเดต "${cleaned.item}" แล้ว`
+    );
     setEditingIndex(null);
-    setEditRowDraft(null);
+    setEditRowValues(null);
   }
 
   function deleteBreakdownRow(index: number) {
+    const removed = draft.breakdown[index];
     const next = draft.breakdown.filter((_, idx) => idx !== index);
-    applyBreakdownWithAutoSum(next);
+    const nextStatuses = rowStatuses.filter((_, idx) => idx !== index);
+    applyBreakdownWithAutoSum(
+      next,
+      nextStatuses,
+      `ลบ "${removed?.item ?? "วัตถุดิบ"}" แล้ว`
+    );
     if (editingIndex === index) {
       setEditingIndex(null);
-      setEditRowDraft(null);
+      setEditRowValues(null);
     }
   }
 
   function handleAddIngredient() {
-    const name = newIngredient.item.trim();
-    if (!name) return;
-    const itemToAdd: FoodBreakdownItem = {
-      item: name,
-      portion: newIngredient.portion.trim() || "1 ส่วน",
-      kcal: Math.max(0, Math.round(Number(newIngredient.kcal) || 0)),
-      protein_g: Math.max(0, Number(newIngredient.protein_g) || 0),
-      carb_g: Math.max(0, Number(newIngredient.carb_g) || 0),
-      fat_g: Math.max(0, Number(newIngredient.fat_g) || 0),
-    };
-    applyBreakdownWithAutoSum([...draft.breakdown, itemToAdd]);
+    if (!newIngredient.item.trim()) return;
+    const itemToAdd = toBreakdownItem(newIngredient);
+    applyBreakdownWithAutoSum(
+      [...draft.breakdown, itemToAdd],
+      [...rowStatuses, "added"],
+      `เพิ่ม "${itemToAdd.item}" แล้ว`
+    );
     setNewIngredient({
       item: "",
       portion: "1 ส่วน",
@@ -321,7 +411,7 @@ export function AIPreviewSheet({
   const dateSourceMeta = getDateSourceMeta(eatenAtSource);
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-canvas">
+    <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-canvas">
       <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 px-4 pb-8 pt-5">
         {/* Borderless Header */}
         <header className="flex items-center justify-between">
@@ -526,7 +616,9 @@ export function AIPreviewSheet({
             </div>
             <div className="flex items-center justify-between gap-2">
               {fixFeedback ? (
-                <p className="text-[11px] text-ink-secondary">{fixFeedback}</p>
+                <p role="status" aria-live="polite" className="text-[11px] text-ink-secondary">
+                  {fixFeedback}
+                </p>
               ) : (
                 <span />
               )}
@@ -557,7 +649,11 @@ export function AIPreviewSheet({
             </div>
             <button
               type="button"
-              onClick={() => setAddingIngredient((v) => !v)}
+              onClick={() => {
+                setEditingIndex(null);
+                setEditRowValues(null);
+                setAddingIngredient((v) => !v);
+              }}
               className="flex shrink-0 items-center gap-1 rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-[11px] font-semibold text-ink-primary hover:border-border-accent"
             >
               <Plus className="h-3.5 w-3.5" />
@@ -565,204 +661,61 @@ export function AIPreviewSheet({
             </button>
           </div>
 
-          {addingIngredient && (
-            <div className="mb-2.5 space-y-2 rounded-xl border border-border-accent bg-surface p-3">
-              <div className="grid grid-cols-3 gap-2">
-                <input
-                  type="text"
-                  value={newIngredient.item}
-                  onChange={(e) =>
-                    setNewIngredient((p) => ({ ...p, item: e.target.value }))
-                  }
-                  placeholder="ชื่อวัตถุดิบ *"
-                  className="col-span-2 h-8 rounded-lg border border-border-subtle bg-surface-elevated px-2.5 text-xs text-ink-primary outline-none"
-                />
-                <input
-                  type="text"
-                  value={newIngredient.portion}
-                  onChange={(e) =>
-                    setNewIngredient((p) => ({ ...p, portion: e.target.value }))
-                  }
-                  placeholder="ปริมาณ"
-                  className="h-8 rounded-lg border border-border-subtle bg-surface-elevated px-2.5 text-xs text-ink-primary outline-none"
-                />
-              </div>
-              <div className="grid grid-cols-4 gap-2">
-                <input
-                  type="number"
-                  min={0}
-                  value={newIngredient.kcal}
-                  onChange={(e) =>
-                    setNewIngredient((p) => ({ ...p, kcal: e.target.value }))
-                  }
-                  placeholder="kcal *"
-                  className="tnum h-8 rounded-lg border border-border-subtle bg-surface-elevated px-2 text-xs text-ink-primary outline-none"
-                />
-                <input
-                  type="number"
-                  step="0.5"
-                  min={0}
-                  value={newIngredient.protein_g}
-                  onChange={(e) =>
-                    setNewIngredient((p) => ({
-                      ...p,
-                      protein_g: e.target.value,
-                    }))
-                  }
-                  placeholder="P (g)"
-                  className="tnum h-8 rounded-lg border border-border-subtle bg-surface-elevated px-2 text-xs text-ink-primary outline-none"
-                />
-                <input
-                  type="number"
-                  step="0.5"
-                  min={0}
-                  value={newIngredient.carb_g}
-                  onChange={(e) =>
-                    setNewIngredient((p) => ({ ...p, carb_g: e.target.value }))
-                  }
-                  placeholder="C (g)"
-                  className="tnum h-8 rounded-lg border border-border-subtle bg-surface-elevated px-2 text-xs text-ink-primary outline-none"
-                />
-                <input
-                  type="number"
-                  step="0.5"
-                  min={0}
-                  value={newIngredient.fat_g}
-                  onChange={(e) =>
-                    setNewIngredient((p) => ({ ...p, fat_g: e.target.value }))
-                  }
-                  placeholder="F (g)"
-                  className="tnum h-8 rounded-lg border border-border-subtle bg-surface-elevated px-2 text-xs text-ink-primary outline-none"
-                />
-              </div>
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setAddingIngredient(false)}
-                  className="h-8 rounded-lg px-3 text-xs text-ink-secondary"
-                >
-                  ยกเลิก
-                </button>
-                <button
-                  type="button"
-                  disabled={!newIngredient.item.trim()}
-                  onClick={handleAddIngredient}
-                  className="h-8 rounded-lg bg-accent px-3 text-xs font-semibold text-on-accent disabled:opacity-45"
-                >
-                  เพิ่มรายการ
-                </button>
-              </div>
+          {lastBreakdownChange && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-teal/40 bg-teal-soft/50 px-3 py-2 text-[11px]"
+            >
+              <span className="tnum font-semibold text-teal">
+                {lastBreakdownChange.message}
+              </span>
+              <button
+                type="button"
+                onClick={handleUndoBreakdownChange}
+                className="flex shrink-0 items-center gap-1 font-bold text-ink-primary hover:underline"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>ย้อนกลับ</span>
+              </button>
             </div>
+          )}
+
+          {addingIngredient && (
+            <IngredientFormCard
+              mode="add"
+              values={newIngredient}
+              onChange={setNewIngredient}
+              liveSummary={computeLiveSummary([
+                ...draft.breakdown,
+                toBreakdownItem(newIngredient),
+              ])}
+              onCancel={() => setAddingIngredient(false)}
+              onSubmit={handleAddIngredient}
+            />
           )}
 
           {draft.breakdown.length > 0 && (
             <div className="divide-y divide-border-subtle border-y border-border-subtle">
               {draft.breakdown.map((b, i) =>
-                editingIndex === i && editRowDraft ? (
-                  <div key={`edit-${i}`} className="space-y-2 py-2.5">
-                    <div className="grid grid-cols-3 gap-2">
-                      <input
-                        type="text"
-                        value={editRowDraft.item}
-                        onChange={(e) =>
-                          setEditRowDraft({
-                            ...editRowDraft,
-                            item: e.target.value,
-                          })
-                        }
-                        aria-label="ชื่อวัตถุดิบ"
-                        className="col-span-2 h-8 rounded-lg border border-border-subtle bg-surface-elevated px-2.5 text-xs font-semibold text-ink-primary outline-none"
-                      />
-                      <input
-                        type="text"
-                        value={editRowDraft.portion}
-                        onChange={(e) =>
-                          setEditRowDraft({
-                            ...editRowDraft,
-                            portion: e.target.value,
-                          })
-                        }
-                        aria-label="ปริมาณ"
-                        className="h-8 rounded-lg border border-border-subtle bg-surface-elevated px-2 text-xs text-ink-primary outline-none"
-                      />
-                    </div>
-                    <div className="grid grid-cols-4 gap-2">
-                      <input
-                        type="number"
-                        min={0}
-                        value={editRowDraft.kcal}
-                        onChange={(e) =>
-                          setEditRowDraft({
-                            ...editRowDraft,
-                            kcal: Number(e.target.value) || 0,
-                          })
-                        }
-                        aria-label="แคลอรี่วัตถุดิบ"
-                        className="tnum h-8 rounded-lg border border-border-subtle bg-surface-elevated px-2 text-xs font-bold text-ink-primary outline-none"
-                      />
-                      <input
-                        type="number"
-                        step="0.5"
-                        min={0}
-                        value={editRowDraft.protein_g}
-                        onChange={(e) =>
-                          setEditRowDraft({
-                            ...editRowDraft,
-                            protein_g: Number(e.target.value) || 0,
-                          })
-                        }
-                        aria-label="โปรตีนวัตถุดิบ"
-                        className="tnum h-8 rounded-lg border border-border-subtle bg-surface-elevated px-2 text-xs text-ink-primary outline-none"
-                      />
-                      <input
-                        type="number"
-                        step="0.5"
-                        min={0}
-                        value={editRowDraft.carb_g}
-                        onChange={(e) =>
-                          setEditRowDraft({
-                            ...editRowDraft,
-                            carb_g: Number(e.target.value) || 0,
-                          })
-                        }
-                        aria-label="คาร์บวัตถุดิบ"
-                        className="tnum h-8 rounded-lg border border-border-subtle bg-surface-elevated px-2 text-xs text-ink-primary outline-none"
-                      />
-                      <input
-                        type="number"
-                        step="0.5"
-                        min={0}
-                        value={editRowDraft.fat_g}
-                        onChange={(e) =>
-                          setEditRowDraft({
-                            ...editRowDraft,
-                            fat_g: Number(e.target.value) || 0,
-                          })
-                        }
-                        aria-label="ไขมันวัตถุดิบ"
-                        className="tnum h-8 rounded-lg border border-border-subtle bg-surface-elevated px-2 text-xs text-ink-primary outline-none"
-                      />
-                    </div>
-                    <div className="flex justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingIndex(null);
-                          setEditRowDraft(null);
-                        }}
-                        className="h-7 rounded-lg px-2.5 text-[11px] text-ink-secondary"
-                      >
-                        ยกเลิก
-                      </button>
-                      <button
-                        type="button"
-                        onClick={saveEditRow}
-                        className="flex h-7 items-center gap-1 rounded-lg bg-accent px-2.5 text-[11px] font-semibold text-on-accent"
-                      >
-                        <Check className="h-3 w-3" />
-                        <span>ตกลง</span>
-                      </button>
-                    </div>
+                editingIndex === i && editRowValues ? (
+                  <div key={`edit-${i}`} className="py-2">
+                    <IngredientFormCard
+                      mode="edit"
+                      originalName={b.item}
+                      values={editRowValues}
+                      onChange={setEditRowValues}
+                      liveSummary={computeLiveSummary(
+                        draft.breakdown.map((row, idx) =>
+                          idx === i ? toBreakdownItem(editRowValues) : row
+                        )
+                      )}
+                      onCancel={() => {
+                        setEditingIndex(null);
+                        setEditRowValues(null);
+                      }}
+                      onSubmit={saveEditRow}
+                    />
                   </div>
                 ) : (
                   <div
@@ -774,9 +727,21 @@ export function AIPreviewSheet({
                       onClick={() => startEditRow(i)}
                       className="min-w-0 flex-1 text-left"
                     >
-                      <p className="truncate text-[13px] font-semibold text-ink-primary">
-                        {b.item}
-                      </p>
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate text-[13px] font-semibold text-ink-primary">
+                          {b.item}
+                        </span>
+                        {rowStatuses[i] === "added" && (
+                          <span className="shrink-0 rounded-full bg-teal-soft px-2 py-0.5 text-[9px] font-semibold text-teal">
+                            เพิ่มใหม่
+                          </span>
+                        )}
+                        {rowStatuses[i] === "edited" && (
+                          <span className="shrink-0 rounded-full bg-amber-soft px-2 py-0.5 text-[9px] font-semibold text-amber">
+                            แก้ไขแล้ว
+                          </span>
+                        )}
+                      </div>
                       <p className="tnum text-[11px] text-ink-muted">
                         {b.portion} · P{b.protein_g} · C{b.carb_g} · F{b.fat_g}
                       </p>
@@ -881,7 +846,10 @@ export function AIPreviewSheet({
         </section>
 
         {error && (
-          <p className="rounded-xl border border-rose/40 bg-rose-soft px-3 py-2 text-xs text-rose">
+          <p
+            role="alert"
+            className="rounded-xl border border-rose/40 bg-rose-soft px-3 py-2 text-xs text-rose"
+          >
             {error}
           </p>
         )}
@@ -892,7 +860,7 @@ export function AIPreviewSheet({
           onClick={handleConfirmSave}
           className="mt-auto h-12 w-full rounded-xl bg-accent text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:opacity-50"
         >
-          {saving ? "กำลังบันทึก..." : "ยืนยันและบันทึกรายการ"}
+          {saving ? "กำลังบันทึก…" : "ยืนยันและบันทึกรายการ"}
         </button>
       </div>
 
@@ -901,8 +869,9 @@ export function AIPreviewSheet({
         <div
           role="dialog"
           aria-modal="true"
+          aria-label="ดูรูปอาหาร"
           onClick={() => setZoomOpen(false)}
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-4"
+          className="fixed inset-0 z-[60] flex items-center justify-center overscroll-contain bg-black/90 p-4"
         >
           <button
             type="button"
