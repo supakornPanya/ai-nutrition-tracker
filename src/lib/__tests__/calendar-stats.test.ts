@@ -49,4 +49,37 @@ describe("calendar-stats", () => {
     expect(grid.onTargetDays).toBe(1);
     expect(grid.currentStreak).toBe(4);
   });
+
+  it("computes food-only weekly summaries for each week row in the month grid", () => {
+    const grid = buildMonthCalendarGrid(
+      "2026-12",
+      {
+        "2026-11-30": { kcal: 2000, mealCount: 3, protein: 120, buffetCount: 0 },
+        "2026-12-01": { kcal: 2200, mealCount: 3, protein: 140, buffetCount: 1 },
+        "2026-12-02": { kcal: 1800, mealCount: 2, protein: 100, buffetCount: 0 },
+      },
+      2000,
+      "2026-12-02",
+      150
+    );
+
+    expect(grid.targetProtein).toBe(150);
+    expect(grid.weeks.length).toBeGreaterThanOrEqual(4);
+    expect(grid.weeks[0]).toEqual({
+      weekStart: "2026-11-30",
+      weekEnd: "2026-12-06",
+      loggedDays: 3,
+      avgKcalPerLoggedDay: 2000,
+      avgProteinPerLoggedDay: 120,
+      buffetCount: 1,
+    });
+    expect(grid.weeks[1]).toEqual({
+      weekStart: "2026-12-07",
+      weekEnd: "2026-12-13",
+      loggedDays: 0,
+      avgKcalPerLoggedDay: null,
+      avgProteinPerLoggedDay: null,
+      buffetCount: 0,
+    });
+  });
 });

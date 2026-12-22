@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, Plus, Scale, Settings, Utensils } from "lucide-react";
+import { Calendar, Plus, Scale, Settings, Utensils } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -25,7 +25,11 @@ export function BottomNav({ onAddClick }: BottomNavProps) {
           : "font-medium text-ink-muted hover:text-ink-secondary"
       }`}
     >
-      <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.2 : 1.7} />
+      <Icon
+        aria-hidden="true"
+        className="h-[18px] w-[18px]"
+        strokeWidth={active ? 2.2 : 1.7}
+      />
       <span>{label}</span>
     </Link>
   );
@@ -37,7 +41,12 @@ export function BottomNav({ onAddClick }: BottomNavProps) {
     >
       <div className="mx-auto flex max-w-md items-center justify-between px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
         {navItem("/", "บันทึก", Utensils, pathname === "/")}
-        {navItem("/body", "สัดส่วน", Scale, pathname.startsWith("/body"))}
+        {navItem(
+          "/history",
+          "ประวัติ",
+          Calendar,
+          pathname.startsWith("/history")
+        )}
 
         {onAddClick ? (
           <button
@@ -46,7 +55,7 @@ export function BottomNav({ onAddClick }: BottomNavProps) {
             aria-label="เพิ่มมื้ออาหาร"
             className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent text-on-accent transition-transform active:scale-95"
           >
-            <Plus className="h-5 w-5" strokeWidth={2.4} />
+            <Plus aria-hidden="true" className="h-5 w-5" strokeWidth={2.4} />
           </button>
         ) : (
           <Link
@@ -54,12 +63,17 @@ export function BottomNav({ onAddClick }: BottomNavProps) {
             aria-label="เพิ่มมื้ออาหาร"
             className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent text-on-accent transition-transform active:scale-95"
           >
-            <Plus className="h-5 w-5" strokeWidth={2.4} />
+            <Plus aria-hidden="true" className="h-5 w-5" strokeWidth={2.4} />
           </Link>
         )}
 
-        {navItem("/weekly", "สัปดาห์", BarChart3, pathname.startsWith("/weekly"))}
-        {navItem("/settings", "ตั้งค่า", Settings, pathname.startsWith("/settings"))}
+        {navItem("/body", "สัดส่วน", Scale, pathname.startsWith("/body"))}
+        {navItem(
+          "/settings",
+          "ตั้งค่า",
+          Settings,
+          pathname.startsWith("/settings")
+        )}
       </div>
     </nav>
   );

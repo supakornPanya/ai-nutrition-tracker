@@ -4,6 +4,7 @@ import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { formatThaiShortDate } from "@/lib/ui-format";
+import { computeWeeklySummaries } from "@/lib/weekly-stats";
 import type { BodyMetric } from "@/types/database";
 
 interface BodyMetricsViewProps {
@@ -32,6 +33,27 @@ export function BodyMetricsView({
     latest && previous
       ? Math.round((latest.weight_kg - previous.weight_kg) * 100) / 100
       : null;
+
+  // 4-week weight trend SVG sparkline (oldest -> newest)
+  const weeklySummaries = computeWeeklySummaries([], metrics);
+  const weightTrend = weeklySummaries
+    .slice(0, 4)
+    .reverse()
+    .filter((s) => s.avgWeightKg !== null);
+
+  let polylinePoints = "";
+  if (weightTrend.length >= 2) {
+    const minW = Math.min(...weightTrend.map((s) => s.avgWeightKg!));
+    const maxW = Math.max(...weightTrend.map((s) => s.avgWeightKg!));
+    const span = Math.max(0.2, maxW - minW);
+    polylinePoints = weightTrend
+      .map((s, idx) => {
+        const x = (idx / (weightTrend.length - 1)) * 310 + 6;
+        const y = 32 - ((s.avgWeightKg! - minW) / span) * 24;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(" ");
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -208,6 +230,43 @@ export function BodyMetricsView({
             {saving ? "กำลังบันทึก..." : "บันทึกสัดส่วนวันนี้"}
           </button>
         </form>
+      </section>
+
+      {/* 4-Week Weight Trend Sparkline (migrated from /weekly) */}
+      <section className="space-y-2 rounded-2xl border border-border-subtle bg-surface p-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-[13px] font-bold text-ink-primary">
+            แนวโน้มน้ำหนัก 4 สัปดาห์
+          </h2>
+          <span className="tnum text-xs font-semibold text-teal">
+            {weightTrend.length >= 2
+              ? `${weightTrend[0].avgWeightKg} → ${weightTrend[weightTrend.length - 1].avgWeightKg} kg`
+              : weightTrend[0]?.avgWeightKg
+                ? `${weightTrend[0].avgWeightKg} kg`
+                : "—"}
+          </span>
+        </div>
+
+        {polylinePoints ? (
+          <svg
+            viewBox="0 0 322 40"
+            className="h-10 w-full overflow-visible"
+            aria-label="กราฟแนวโน้มน้ำหนัก"
+          >
+            <polyline
+              fill="none"
+              stroke="var(--accent-teal)"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              points={polylinePoints}
+            />
+          </svg>
+        ) : (
+          <p className="text-xs text-ink-muted">
+            บันทึกน้ำหนักอย่างน้อย 2 สัปดาห์เพื่อแสดงกราฟแนวโน้ม
+          </p>
+        )}
       </section>
 
       {/* Borderless Hairline History Table */}

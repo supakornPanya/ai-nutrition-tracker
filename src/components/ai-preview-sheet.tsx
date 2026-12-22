@@ -23,6 +23,7 @@ import type { CompressedFoodImage } from "@/lib/image-pipeline";
 import { scaleNutritionPreview, sumBreakdownNutrition } from "@/lib/nutrition";
 import {
   bkkDatetimeLocalToIso,
+  formatThaiShortDate,
   toBkkDatetimeLocalValue,
 } from "@/lib/ui-format";
 import type {
@@ -36,6 +37,8 @@ interface AIPreviewSheetProps {
   buffetPreset: FoodAnalysisOutput;
   eatenAtIso: string;
   fromExif: boolean;
+  selectedDateKey?: string;
+  selectedDateIso?: string;
   source: FoodSource;
   compressedImage?: CompressedFoodImage | null;
   note?: string;
@@ -55,6 +58,8 @@ export function AIPreviewSheet({
   buffetPreset,
   eatenAtIso,
   fromExif,
+  selectedDateKey,
+  selectedDateIso,
   source,
   compressedImage,
   note,
@@ -818,6 +823,18 @@ export function AIPreviewSheet({
                   className="rounded-full border border-border-subtle bg-surface-elevated px-2.5 py-1 text-[10px] font-semibold text-ink-primary hover:border-border-accent"
                 >
                   ใช้เวลาจากรูป (EXIF)
+                </button>
+              )}
+              {selectedDateKey && selectedDateIso && fromExif && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEatenLocal(toBkkDatetimeLocalValue(selectedDateIso));
+                    setEatenAtSource("manual");
+                  }}
+                  className="rounded-full border border-amber/50 bg-amber-soft px-2.5 py-1 text-[10px] font-semibold text-amber hover:opacity-90"
+                >
+                  ใช้วันที่เลือก ({formatThaiShortDate(selectedDateKey)})
                 </button>
               )}
               {eatenAtSource !== "upload_now" && (

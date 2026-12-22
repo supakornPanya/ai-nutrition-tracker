@@ -36,11 +36,11 @@ export async function GET(request: Request) {
     searchParams.get("favoriteOnly") === "1" ||
     searchParams.get("favoriteOnly") === "true";
 
-  const limitParam = Number.parseInt(searchParams.get("limit") ?? "30", 10);
+  const limitParam = Number.parseInt(searchParams.get("limit") ?? "20", 10);
   const offsetParam = Number.parseInt(searchParams.get("offset") ?? "0", 10);
   const limit = Number.isFinite(limitParam)
-    ? Math.min(100, Math.max(1, limitParam))
-    : 30;
+    ? Math.min(50, Math.max(1, limitParam))
+    : 20;
   const offset = Number.isFinite(offsetParam) ? Math.max(0, offsetParam) : 0;
 
   let query = supabase
@@ -48,7 +48,7 @@ export async function GET(request: Request) {
     .select("*", { count: "exact" })
     .eq("user_id", user.id)
     .order("eaten_at", { ascending: false })
-    .limit(500);
+    .range(offset, offset + limit - 1);
 
   if (from && /^\d{4}-\d{2}-\d{2}$/.test(from)) {
     query = query.gte("eaten_at", getBangkokDayRangeUtc(from).startIso);
@@ -88,18 +88,7 @@ export async function GET(request: Request) {
     );
   }
 
-  const allRows = (data ?? []) as FoodLog[];
-  const summary = allRows.reduce(
-    (acc, row) => ({
-      kcal: acc.kcal + row.kcal,
-      protein_g: Math.round((acc.protein_g + Number(row.protein_g)) * 10) / 10,
-      carb_g: Math.round((acc.carb_g + Number(row.carb_g)) * 10) / 10,
-      fat_g: Math.round((acc.fat_g + Number(row.fat_g)) * 10) / 10,
-    }),
-    { kcal: 0, protein_g: 0, carb_g: 0, fat_g: 0 }
-  );
-
-  const pageRows = allRows.slice(offset, offset + limit);
+  const pageRows = (data ?? []) as FoodLog[];
   const paths = pageRows
     .map((l) => l.image_path)
     .filter((p): p is string => typeof p === "string" && p.length > 0);
@@ -119,12 +108,11 @@ export async function GET(request: Request) {
       : null,
   }));
 
-  const totalCount = count ?? allRows.length;
+  const totalCount = count ?? pageRows.length;
   return NextResponse.json({
     ok: true,
     logs,
     totalCount,
-    hasMore: offset + pageRows.length < allRows.length,
-    summary,
+    hasMore: offset + pageRows.length < totalCount,
   });
 }

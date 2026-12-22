@@ -1,29 +1,27 @@
 "use client";
 
 import {
-  Calendar,
   Camera,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   FileText,
   ScanBarcode,
-  Search,
   Share2,
   Sparkles,
   Star,
   Utensils,
   X,
 } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { FoodLogWithSignedUrl } from "@/app/api/food-logs/route";
 import { AddFoodSheet } from "@/components/add-food-sheet";
 import { AppShell } from "@/components/app-shell";
+import { CompactDatePickerModal } from "@/components/compact-date-picker-modal";
 import { FoodLogDetailModal } from "@/components/food-log-detail-modal";
 import { MacroBadges } from "@/components/macro-badges";
 import { MealShareCardModal } from "@/components/meal-share-card-modal";
-import { MonthlyCalendarDrawer } from "@/components/monthly-calendar-drawer";
+import { MealListSkeleton } from "@/components/skeletons";
 import { shiftBangkokDateKey } from "@/lib/calendar-stats";
 import { getMondayWeekStartBkk, getWeekDateKeys } from "@/lib/date-bkk";
 import { getDateSourceMeta } from "@/lib/date-source-ui";
@@ -37,6 +35,7 @@ import type { FoodLog, UserProfile } from "@/types/database";
 
 interface DailyFoodLogProps {
   initialDateKey: string;
+  todayKey: string;
   initialProfile: UserProfile | null;
   initialLogs: FoodLogWithSignedUrl[];
   initialLoggedDateKeys: string[];
@@ -56,6 +55,7 @@ const SOURCE_LABEL: Record<FoodLog["source"], string> = {
 
 export function DailyFoodLog({
   initialDateKey,
+  todayKey,
   initialProfile,
   initialLogs,
   initialLoggedDateKeys,
@@ -173,29 +173,22 @@ export function DailyFoodLog({
 
   return (
     <AppShell onAddClick={() => setShowAddSheet(true)}>
-      {/* 1. Header with Calendar Heatmap trigger & Search link */}
+      {/* 1. Header — Tap date to open Compact Date Picker */}
       <header className="flex h-9 items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setShowCalendar(true)}
+            aria-label="เลือกวันที่เพื่อบันทึกหรือแก้ไข"
             className="flex items-center gap-1 text-lg font-bold text-ink-primary transition-opacity hover:opacity-80"
           >
             <span>{formatThaiShortDate(dateKey)}</span>
-            <ChevronDown className="h-4 w-4 text-ink-secondary" />
+            <ChevronDown aria-hidden="true" className="h-4 w-4 text-ink-secondary" />
           </button>
-          <button
-            type="button"
-            onClick={() => setShowCalendar(true)}
-            aria-label="เปิดปฏิทินสถิติรายเดือน"
-            className="flex h-7 w-7 items-center justify-center rounded-lg border border-border-subtle bg-surface text-ink-primary transition-colors hover:border-border-accent"
-          >
-            <Calendar className="h-3.5 w-3.5" />
-          </button>
-          {dateKey !== initialDateKey && (
+          {dateKey !== todayKey && (
             <button
               type="button"
-              onClick={() => void loadDate(initialDateKey)}
+              onClick={() => void loadDate(todayKey)}
               className="rounded-full bg-surface-elevated px-2.5 py-0.5 text-[10px] font-semibold text-ink-primary hover:border-border-accent"
             >
               วันนี้
@@ -203,23 +196,14 @@ export function DailyFoodLog({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-secondary">
-            <span
-              aria-hidden="true"
-              className={`h-1.5 w-1.5 rounded-full ${
-                quota.exhausted ? "bg-rose" : "bg-teal"
-              }`}
-            />
-            <span className="tnum">{quota.label}</span>
-          </div>
-          <Link
-            href="/history"
-            aria-label="ค้นหาประวัติย้อนหลัง"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle bg-surface text-ink-primary transition-colors hover:border-border-accent"
-          >
-            <Search className="h-4 w-4" />
-          </Link>
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-secondary">
+          <span
+            aria-hidden="true"
+            className={`h-1.5 w-1.5 rounded-full ${
+              quota.exhausted ? "bg-rose" : "bg-teal"
+            }`}
+          />
+          <span className="tnum">{quota.label}</span>
         </div>
       </header>
 
@@ -294,7 +278,11 @@ export function DailyFoodLog({
       </section>
 
       {/* 3. Hero Calorie & 3-Macro Card */}
-      <section className="space-y-3.5 rounded-[18px] border border-border-subtle bg-surface p-[18px]">
+      <section
+        className={`space-y-3.5 rounded-[18px] border border-border-subtle bg-surface p-[18px] transition-opacity ${
+          loadingDay ? "opacity-60" : "opacity-100"
+        }`}
+      >
         <div className="flex items-baseline justify-between gap-2">
           <div className="tnum flex items-baseline gap-1.5">
             <span className="text-[34px] font-bold leading-none tracking-tight text-ink-primary">
@@ -338,11 +326,13 @@ export function DailyFoodLog({
         <div className="mb-1 flex items-center justify-between">
           <h2 className="text-sm font-bold text-ink-primary">มื้ออาหารวันนี้</h2>
           <span className="tnum text-xs font-medium text-ink-muted">
-            {loadingDay ? "กำลังโหลด…" : `${logs.length} รายการ`}
+            {loadingDay ? "…" : `${logs.length} รายการ`}
           </span>
         </div>
 
-        {logs.length === 0 ? (
+        {loadingDay ? (
+          <MealListSkeleton count={3} />
+        ) : logs.length === 0 ? (
           <div className="mt-2 rounded-2xl border border-border-subtle bg-surface px-4 py-8 text-center">
             <p className="text-xs font-medium text-ink-secondary">
               ยังไม่มีรายการอาหารในวันนี้
@@ -474,11 +464,11 @@ export function DailyFoodLog({
         )}
       </section>
 
-      {/* Monthly Calendar Heatmap Drawer */}
+      {/* Compact Date Picker Modal (for Log/Edit tab) */}
       {showCalendar && (
-        <MonthlyCalendarDrawer
+        <CompactDatePickerModal
           selectedDateKey={dateKey}
-          todayKey={initialDateKey}
+          todayKey={todayKey}
           onSelectDate={(nextKey) => void loadDate(nextKey)}
           onClose={() => setShowCalendar(false)}
         />
@@ -490,6 +480,7 @@ export function DailyFoodLog({
           quotaLabel={quota.label}
           quotaExhausted={quota.exhausted}
           defaultDateKey={dateKey}
+          todayKey={todayKey}
           favorites={favorites}
           recent={recent}
           onClose={() => setShowAddSheet(false)}
@@ -499,7 +490,7 @@ export function DailyFoodLog({
               setProfile({
                 ...profile,
                 daily_scan_count: quota.used + 1,
-                last_scan_date: dateKey,
+                last_scan_date: todayKey,
               });
             }
             void loadDate(dateKey);

@@ -32,10 +32,11 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   }
 
   const params = await searchParams;
+  const todayKey = toBangkokDateKey(new Date());
   const dateKey =
     params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date)
       ? params.date
-      : toBangkokDateKey(new Date());
+      : todayKey;
 
   const { startIso, endIso } = getBangkokDayRangeUtc(dateKey);
   const weekKeys = getWeekDateKeys(getMondayWeekStartBkk(dateKey));
@@ -118,6 +119,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   return (
     <DailyFoodLog
       initialDateKey={dateKey}
+      todayKey={todayKey}
       initialProfile={profileRes.data ?? null}
       initialLogs={initialLogs}
       initialLoggedDateKeys={loggedDateKeys}

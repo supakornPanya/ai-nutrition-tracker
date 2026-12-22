@@ -10,10 +10,28 @@ export interface CalendarDayCell {
   isToday: boolean;
 }
 
+export interface CalendarDayTotalsInput {
+  kcal: number;
+  mealCount: number;
+  protein?: number;
+  buffetCount?: number;
+}
+
+export interface MonthCalendarWeekSummary {
+  weekStart: string;
+  weekEnd: string;
+  loggedDays: number;
+  avgKcalPerLoggedDay: number | null;
+  avgProteinPerLoggedDay: number | null;
+  buffetCount: number;
+}
+
 export interface MonthCalendarSummary {
   yearMonth: string;
   targetKcal: number;
+  targetProtein: number;
   days: CalendarDayCell[];
+  weeks: MonthCalendarWeekSummary[];
   onTargetDays: number;
   loggedDays: number;
   currentStreak: number;
@@ -79,9 +97,10 @@ export function getMonthDateBounds(yearMonth: string): {
 
 export function buildMonthCalendarGrid(
   yearMonth: string,
-  dailyTotals: Record<string, { kcal: number; mealCount: number }>,
+  dailyTotals: Record<string, CalendarDayTotalsInput>,
   targetKcal: number,
-  todayKey: string
+  todayKey: string,
+  targetProtein = 140
 ): MonthCalendarSummary {
   const [y, m] = yearMonth.split("-").map(Number);
   const firstOfMonth = new Date(Date.UTC(y, m - 1, 1));
@@ -139,10 +158,48 @@ export function buildMonthCalendarGrid(
     }
   }
 
+  // Group calendar grid into Mon-Sun week rows with food-only KPIs
+  const weeks: MonthCalendarWeekSummary[] = [];
+  for (let i = 0; i < days.length; i += 7) {
+    const slice = days.slice(i, i + 7);
+    if (slice.length === 0) continue;
+
+    let weekLoggedDays = 0;
+    let weekKcalSum = 0;
+    let weekProteinSum = 0;
+    let weekBuffetCount = 0;
+
+    for (const cell of slice) {
+      const entry = dailyTotals[cell.dateKey];
+      const kcal = Number(entry?.kcal) || 0;
+      if (kcal > 0) {
+        weekLoggedDays += 1;
+        weekKcalSum += kcal;
+        weekProteinSum += Number(entry?.protein) || 0;
+      }
+      weekBuffetCount += Number(entry?.buffetCount) || 0;
+    }
+
+    weeks.push({
+      weekStart: slice[0].dateKey,
+      weekEnd: slice[slice.length - 1].dateKey,
+      loggedDays: weekLoggedDays,
+      avgKcalPerLoggedDay:
+        weekLoggedDays > 0 ? Math.round(weekKcalSum / weekLoggedDays) : null,
+      avgProteinPerLoggedDay:
+        weekLoggedDays > 0
+          ? Math.round((weekProteinSum / weekLoggedDays) * 10) / 10
+          : null,
+      buffetCount: weekBuffetCount,
+    });
+  }
+
   return {
     yearMonth,
     targetKcal: Math.max(1, Math.round(targetKcal)),
+    targetProtein: Math.max(1, Math.round(targetProtein)),
     days,
+    weeks,
     onTargetDays,
     loggedDays,
     currentStreak,

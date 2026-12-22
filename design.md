@@ -55,10 +55,12 @@
 
 ### 3.4 Strava-Inspired UX, Calendar Heatmap & Sharing
 - **Macro Badges + 3-Color Split Bar (`macro-badges.tsx`):** แสดงไอคอน `Drumstick`/`Wheat`/`Droplet` พร้อมแถบสัดส่วนแคลอรี่ 3 สีในทุกการ์ดมื้ออาหาร
-- **Monthly Calendar Heatmap Drawer (`monthly-calendar-drawer.tsx`, `/api/food-logs/calendar`):** แสดงสีตามเป้าหมายแคลอรี่รายวัน (ตรงเป้า 85–110% Teal / ต่ำกว่าเป้า Amber / เกินเป้า Rose / ว่าง), 3 KPI tiles (ตรงเป้า / บันทึกแล้ว / Streak) และกดกระโดดไปยังวันใดก็ได้
-- **Multi-Select Search History (`/history`, `/api/food-logs/search`):** ค้นหาคำสำคัญ + ช่วงวันที่ + กรองหลายประเภทพร้อมกัน (`sources=photo_ai,barcode,...`), `Buffet`, `ปักดาว`, สรุปยอดรวม, กินซ้ำทันที, แก้ไขวัตถุดิบ, และแชร์
+- **Log vs History IA & Date-Selection UX:**
+  - แท็บ **`บันทึก` (`/`)**: แตะหัววันที่เปิด **Compact Date Picker Modal** (`compact-date-picker-modal.tsx` ปฏิทินเรียบง่ายไม่มีสี Heatmap + ปุ่ม `"วันนี้"`) และคงแถบ 7 วัน (`‹ ›`) เมื่อดูวันย้อนหลังและกด `+` จะผูกวันที่เลือกเป็นค่าเริ่มต้น พร้อมแถบยืนยัน `"กำลังบันทึกให้ <วันที่>"` และปุ่ม `"สลับเป็นวันนี้"`
+  - แท็บ **`ประวัติ` (`/history`)**: รวมปฏิทิน Heatmap รายเดือน, การ์ดสรุปอาหารรายสัปดาห์ (อาหารล้วน: Avg Kcal/วันจริง, Avg Protein/วัน, บันทึกแล้ว x/7, Buffet), **Day Preview Modal** (ปุ่ม `"ไปแก้ไขในหน้าบันทึก →"`), และแท็บ **`รายการ`** แบบ **Server-side Pagination ครั้งละ 20 รายการ** (Postgres `.range()`, ไม่มี date-range ซ้ำซ้อน) + Multi-Select Filter Chips (`sources=photo_ai,barcode,...`, `Buffet`, `ปักดาว`)
+- **Loading Skeletons (`skeletons.tsx` + `loading.tsx`):** True Graphite skeleton แสดงทันทีทั้งตอนเปลี่ยนหน้า (`/`, `/history`, `/body`, `/settings`) และระหว่างโหลดข้อมูลในหน้าเดิม (เปลี่ยนวัน, เปลี่ยนเดือน, ค้นหา, โหลดเพิ่ม, พรีวิววัน)
 - **Strava-Style Share Card PNG (`meal-share-card-modal.tsx`):** สร้างการ์ด 1080×1350 PNG 2 แบบ (`Photo Overlay` และ `Stat Card`) ผ่าน same-origin image proxy (`/api/food-logs/[id]/image`) รองรับ Web Share API, Save PNG, และ Copy Text
-- **Weekly Analytics (`/weekly`), Body Composition (`/body`), & Export Backup (`/api/export`):** กราฟสรุปรายสัปดาห์, บันทึกน้ำหนัก/%ไขมัน/Lean Mass, และดาวน์โหลดข้อมูลย้อนหลังเป็น CSV (UTF-8 BOM) หรือ JSON
+- **Body Composition (`/body`) & Export Backup (`/api/export`):** บันทึกน้ำหนัก/%ไขมัน/Lean Mass พร้อมกราฟ **แนวโน้มน้ำหนัก 4 สัปดาห์** (ย้ายมาจาก `/weekly`) และดาวน์โหลดข้อมูลย้อนหลังเป็น CSV (UTF-8 BOM) หรือ JSON ใน `/settings`
 
 ---
 
@@ -75,13 +77,14 @@
 
 ## 5. หน้าและ API Routes
 
-### Pages (`src/app/`)
-- `/` — บันทึกมื้ออาหารรายวัน (Week Strip + Calendar Heatmap + Hero Calorie/Macro + Timeline)
+### Pages (`src/app/`) & Bottom Nav
+Bottom Nav 5 ปุ่ม: **`บันทึก (/)`** · **`ประวัติ (/history)`** · **`(+)`** · **`สัดส่วน (/body)`** · **`ตั้งค่า (/settings)`**
+- `/` — บันทึกมื้ออาหารรายวัน (Week Strip + Compact Date Picker Modal + Hero Calorie/Macro + Timeline + `loading.tsx`)
 - `/login` — เข้าสู่ระบบด้วย Google OAuth
-- `/history` — ค้นหาประวัติย้อนหลังแบบ Multi-Select
-- `/weekly` — สรุปแนวโน้มแคลอรี่และ Macro รายสัปดาห์
-- `/body` — บันทึกน้ำหนัก / % ไขมัน / Lean Mass
-- `/settings` — ตั้งค่าเป้าหมาย, Multi-AI Provider/Model/BYOK, Test Connection, Theme, Export CSV/JSON
+- `/history` — ประวัติรวม (`ปฏิทิน`: Heatmap + สรุปอาหารรายสัปดาห์ + Day Preview Modal | `รายการ`: Server-side Pagination 20/หน้า + Multi-Select Chips + `loading.tsx`)
+- `/weekly` — Redirect อัตโนมัติไป `/history` (กันลิงก์/บุ๊กมาร์กเก่า 404)
+- `/body` — บันทึกน้ำหนัก / % ไขมัน / Lean Mass + กราฟแนวโน้มน้ำหนัก 4 สัปดาห์ (`loading.tsx`)
+- `/settings` — ตั้งค่าเป้าหมาย, Multi-AI Provider/Model/BYOK, Test Connection, Theme, Export CSV/JSON (`loading.tsx`)
 
 ### API Routes (`src/app/api/`)
 - `GET/POST /api/food-logs` · `PATCH/DELETE /api/food-logs/[id]` · `GET /api/food-logs/[id]/image`

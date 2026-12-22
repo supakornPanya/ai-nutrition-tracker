@@ -151,6 +151,7 @@ interface AddFoodSheetProps {
   quotaLabel: string;
   quotaExhausted: boolean;
   defaultDateKey: string;
+  todayKey?: string;
   favorites: FoodLog[];
   recent: FoodLog[];
   onClose: () => void;
@@ -161,13 +162,26 @@ export function AddFoodSheet({
   quotaLabel,
   quotaExhausted,
   defaultDateKey,
+  todayKey,
   favorites,
   recent,
   onClose,
   onSaved,
 }: AddFoodSheetProps) {
+  const resolvedTodayKey = todayKey ?? toBangkokDateKey(new Date());
+  const [targetDateKey, setTargetDateKey] = useState(defaultDateKey);
+  const isPastOrDifferentDate = targetDateKey !== resolvedTodayKey;
+
   const [tab, setTab] = useState<TabKey>(quotaExhausted ? "manual" : "photo");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  function buildTargetIso(dateKey: string): string {
+    if (dateKey === resolvedTodayKey) {
+      return new Date().toISOString();
+    }
+    const nowLocal = toBkkDatetimeLocalValue(new Date().toISOString());
+    return bkkDatetimeLocalToIso(`${dateKey}T${nowLocal.slice(11, 16)}`);
+  }
 
   // Photo / Text AI state
   const [compressed, setCompressed] = useState<CompressedFoodImage | null>(
@@ -250,8 +264,12 @@ export function AddFoodSheet({
     const analyzeMode =
       modeOverride ?? (tab === "text" ? "text" : "photo");
     try {
-      const eatenAtIso =
-        compressed?.eatenAt.toISOString() ?? new Date().toISOString();
+      const hasPhotoExif =
+        (analyzeMode === "photo" || analyzeMode === "label") &&
+        Boolean(compressed?.fromExif);
+      const eatenAtIso = hasPhotoExif && compressed
+        ? compressed.eatenAt.toISOString()
+        : buildTargetIso(targetDateKey);
       const res = await fetch("/api/analyze-food", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -281,7 +299,7 @@ export function AddFoodSheet({
           analysis: data.analysis as FoodAnalysisOutput,
           buffetPreset: data.buffetPreset as FoodAnalysisOutput,
           eatenAtIso,
-          fromExif: compressed?.fromExif ?? false,
+          fromExif: hasPhotoExif,
           source:
             analyzeMode === "text"
               ? "text_ai"
@@ -346,7 +364,7 @@ export function AddFoodSheet({
             buffet_default_carb: analysis.carb_g,
             buffet_default_fat: analysis.fat_g,
           }),
-          eatenAtIso: new Date().toISOString(),
+          eatenAtIso: buildTargetIso(targetDateKey),
           fromExif: false,
           source: "barcode",
           freeFixToken: null,
@@ -443,8 +461,8 @@ export function AddFoodSheet({
           fat_g: Math.round(item.fat_g * quickMult * 10) / 10,
           breakdown: item.breakdown,
           image_path: item.image_path,
-          eaten_at: new Date().toISOString(),
-          eaten_at_source: "upload_now",
+          eaten_at: buildTargetIso(targetDateKey),
+          eaten_at_source: isPastOrDifferentDate ? "manual" : "upload_now",
         }),
       });
       const data = await res.json().catch(() => null);
@@ -475,6 +493,8 @@ export function AddFoodSheet({
         buffetPreset={previewState.buffetPreset}
         eatenAtIso={previewState.eatenAtIso}
         fromExif={previewState.fromExif}
+        selectedDateKey={targetDateKey}
+        selectedDateIso={buildTargetIso(targetDateKey)}
         source={previewState.source}
         compressedImage={previewState.attachImage ? compressed : null}
         note={note}
@@ -525,6 +545,30 @@ export function AddFoodSheet({
             </button>
           </div>
         </div>
+
+        {/* Past/Selected Date Context Banner */}
+        {isPastOrDifferentDate && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-amber/50 bg-amber-soft px-3 py-2"
+          >
+            <span className="text-[11px] font-semibold text-amber">
+              กำลังบันทึกให้ {formatThaiShortDate(targetDateKey)}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setTargetDateKey(resolvedTodayKey);
+                const nowLocal = toBkkDatetimeLocalValue(new Date().toISOString());
+                setManualTime(`${resolvedTodayKey}T${nowLocal.slice(11, 16)}`);
+              }}
+              className="shrink-0 text-[10px] font-bold text-ink-primary underline-offset-2 hover:underline"
+            >
+              สลับเป็นวันนี้
+            </button>
+          </div>
+        )}
 
         {/* 5-Channel Segmented Tabs */}
         <div className="mb-4 grid grid-cols-5 gap-1 rounded-xl bg-surface-elevated p-1">
