@@ -30,7 +30,7 @@ export type FoodAnalysisOutput = z.infer<typeof FoodAnalysisOutputSchema>;
 export const AnalyzeFoodRequestSchema = z
   .object({
     mode: z.enum(["photo", "text", "label"]),
-    imageBase64: z.string().optional(),
+    imageBase64: z.string().max(750_000).optional(),
     mimeType: z.enum(["image/webp", "image/jpeg"]).optional(),
     textPrompt: z.string().max(500).optional(),
     note: z.string().max(300).optional(),

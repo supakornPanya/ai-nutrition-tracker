@@ -70,8 +70,9 @@ export async function PATCH(request: Request) {
       .eq("provider", ai_provider);
 
     if (delError) {
+      console.error("[ai-settings] Delete key failed:", delError);
       return NextResponse.json(
-        { ok: false, code: "DB_ERROR", error: delError.message },
+        { ok: false, code: "DB_ERROR" },
         { status: 500 }
       );
     }
@@ -100,8 +101,9 @@ export async function PATCH(request: Request) {
       );
 
     if (upsertError) {
+      console.error("[ai-settings] Upsert key failed:", upsertError);
       return NextResponse.json(
-        { ok: false, code: "DB_ERROR", error: upsertError.message },
+        { ok: false, code: "DB_ERROR" },
         { status: 500 }
       );
     }
@@ -113,8 +115,9 @@ export async function PATCH(request: Request) {
     .eq("user_id", user.id);
 
   if (profileError) {
+    console.error("[ai-settings] Update profile failed:", profileError);
     return NextResponse.json(
-      { ok: false, code: "DB_ERROR", error: profileError.message },
+      { ok: false, code: "DB_ERROR" },
       { status: 500 }
     );
   }

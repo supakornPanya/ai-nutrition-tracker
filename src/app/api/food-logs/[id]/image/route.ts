@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireApiUser } from "@/lib/api-auth";
+import { isOwnedStoragePath } from "@/lib/security";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function GET(
@@ -18,7 +19,7 @@ export async function GET(
     .eq("user_id", user.id)
     .maybeSingle<{ id: string; image_path: string | null }>();
 
-  if (error || !log?.image_path) {
+  if (error || !log?.image_path || !isOwnedStoragePath(log.image_path, user.id)) {
     return NextResponse.json(
       { ok: false, code: "NOT_FOUND" },
       { status: 404 }

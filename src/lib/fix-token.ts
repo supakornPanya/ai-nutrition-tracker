@@ -1,16 +1,19 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAiKeyEncryptionSecret, getSupabaseServiceRoleKey } from "@/lib/env";
 
 const TOKEN_TTL_MS = 15 * 60 * 1000;
 const consumedNonces = new Map<string, number>();
 
 function getFixTokenSecret(override?: string): string {
-  return (
+  const secret =
     override?.trim() ||
     getAiKeyEncryptionSecret() ||
-    getSupabaseServiceRoleKey() ||
-    "macrolens-dev-fix-secret"
-  );
+    getSupabaseServiceRoleKey();
+  if (!secret) {
+    throw new Error("Fix token secret is not configured");
+  }
+  return secret;
 }
 
 function pruneExpiredNonces(nowMs: number) {
@@ -38,22 +41,28 @@ export function issueFreeFixToken(userId: string, secret?: string): string {
   return `${payloadB64}.${sig}`;
 }
 
-export function consumeFreeFixToken(
+export function verifyFreeFixTokenPayload(
   token: string,
   expectedUserId: string,
   secret?: string
-): boolean {
+): { nonce: string; exp: number } | null {
   const parts = token.trim().split(".");
-  if (parts.length !== 2) return false;
+  if (parts.length !== 2) return null;
   const [payloadB64, sig] = parts;
-  if (!payloadB64 || !sig) return false;
+  if (!payloadB64 || !sig) return null;
 
-  const effectiveSecret = getFixTokenSecret(secret);
+  let effectiveSecret: string;
+  try {
+    effectiveSecret = getFixTokenSecret(secret);
+  } catch {
+    return null;
+  }
+
   const expectedSig = signPayload(payloadB64, effectiveSecret);
   const a = Buffer.from(sig, "utf8");
   const b = Buffer.from(expectedSig, "utf8");
   if (a.length !== b.length || !timingSafeEqual(a, b)) {
-    return false;
+    return null;
   }
 
   let parsed: { u?: string; exp?: number; n?: string };
@@ -62,7 +71,7 @@ export function consumeFreeFixToken(
       Buffer.from(payloadB64, "base64url").toString("utf8")
     ) as { u?: string; exp?: number; n?: string };
   } catch {
-    return false;
+    return null;
   }
 
   const nowMs = Date.now();
@@ -73,13 +82,78 @@ export function consumeFreeFixToken(
     typeof parsed.n !== "string" ||
     parsed.n.length < 8
   ) {
+    return null;
+  }
+
+  return { nonce: parsed.n, exp: parsed.exp };
+}
+
+export function consumeFreeFixToken(
+  token: string,
+  expectedUserId: string,
+  secret?: string
+): boolean {
+  const verified = verifyFreeFixTokenPayload(token, expectedUserId, secret);
+  if (!verified) return false;
+
+  pruneExpiredNonces(Date.now());
+  if (consumedNonces.has(verified.nonce)) {
+    return false;
+  }
+  consumedNonces.set(verified.nonce, verified.exp);
+  return true;
+}
+
+/**
+ * Serverless-safe single-use consumption backed by `public.consumed_fix_tokens`
+ * with automatic fallback to in-memory nonce tracking if migration 005 is not yet applied.
+ */
+export async function consumeFreeFixTokenPersistent(
+  adminClient: SupabaseClient | null,
+  token: string,
+  expectedUserId: string,
+  secret?: string
+): Promise<boolean> {
+  const verified = verifyFreeFixTokenPayload(token, expectedUserId, secret);
+  if (!verified) return false;
+
+  const nowMs = Date.now();
+  pruneExpiredNonces(nowMs);
+  if (consumedNonces.has(verified.nonce)) {
     return false;
   }
 
-  pruneExpiredNonces(nowMs);
-  if (consumedNonces.has(parsed.n)) {
+  if (adminClient) {
+    const { error } = await adminClient.from("consumed_fix_tokens").insert({
+      nonce: verified.nonce,
+      user_id: expectedUserId,
+      expires_at: new Date(verified.exp).toISOString(),
+    });
+
+    if (!error) {
+      consumedNonces.set(verified.nonce, verified.exp);
+      return true;
+    }
+
+    // Unique violation -> token was already consumed on another instance
+    if (error.code === "23505") {
+      consumedNonces.set(verified.nonce, verified.exp);
+      return false;
+    }
+
+    // Table not yet created (migration 005 pending) -> fallback to in-memory
+    if (error.code === "42P01" || error.code === "PGRST205") {
+      console.warn(
+        "[fix-token] consumed_fix_tokens table missing; run migration 005 for cross-instance replay protection."
+      );
+      consumedNonces.set(verified.nonce, verified.exp);
+      return true;
+    }
+
+    console.error("[fix-token] Failed to persist nonce:", error);
     return false;
   }
-  consumedNonces.set(parsed.n, parsed.exp);
+
+  consumedNonces.set(verified.nonce, verified.exp);
   return true;
 }

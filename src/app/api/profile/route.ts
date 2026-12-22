@@ -27,8 +27,9 @@ export async function GET() {
     .maybeSingle<UserProfile>();
 
   if (error) {
+    console.error("[profile] GET failed:", error);
     return NextResponse.json(
-      { ok: false, error: error.message },
+      { ok: false, code: "DB_ERROR" },
       { status: 500 }
     );
   }
@@ -67,8 +68,9 @@ export async function PATCH(request: Request) {
     .single<UserProfile>();
 
   if (error || !profile) {
+    console.error("[profile] PATCH failed:", error);
     return NextResponse.json(
-      { ok: false, error: error?.message ?? "Failed to update profile" },
+      { ok: false, code: "DB_ERROR" },
       { status: 500 }
     );
   }

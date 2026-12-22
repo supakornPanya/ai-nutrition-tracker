@@ -24,8 +24,9 @@ export async function GET() {
     .limit(60);
 
   if (error) {
+    console.error("[body-metrics] GET failed:", error);
     return NextResponse.json(
-      { ok: false, error: error.message },
+      { ok: false, code: "DB_ERROR" },
       { status: 500 }
     );
   }
@@ -75,8 +76,9 @@ export async function POST(request: Request) {
     .single<BodyMetric>();
 
   if (error || !metric) {
+    console.error("[body-metrics] POST failed:", error);
     return NextResponse.json(
-      { ok: false, error: error?.message ?? "Failed to save body metric" },
+      { ok: false, code: "DB_ERROR" },
       { status: 500 }
     );
   }

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireApiUser } from "@/lib/api-auth";
 import { shouldDeleteStorageObject } from "@/lib/dedup";
 import { FoodBreakdownItemSchema } from "@/lib/gemini-schema";
+import { isOwnedStoragePath } from "@/lib/security";
 import type { FoodLog } from "@/types/database";
 
 const UpdateFoodLogSchema = z.object({
@@ -55,8 +56,9 @@ export async function PATCH(
     .maybeSingle<FoodLog>();
 
   if (error) {
+    console.error("[food-logs/id] PATCH failed:", error);
     return NextResponse.json(
-      { ok: false, error: error.message },
+      { ok: false, code: "DB_ERROR" },
       { status: 500 }
     );
   }
@@ -88,8 +90,9 @@ export async function DELETE(
     .maybeSingle<{ id: string; image_path: string | null }>();
 
   if (fetchError) {
+    console.error("[food-logs/id] DELETE fetch failed:", fetchError);
     return NextResponse.json(
-      { ok: false, error: fetchError.message },
+      { ok: false, code: "DB_ERROR" },
       { status: 500 }
     );
   }
@@ -108,13 +111,14 @@ export async function DELETE(
     .eq("user_id", user.id);
 
   if (deleteError) {
+    console.error("[food-logs/id] DELETE failed:", deleteError);
     return NextResponse.json(
-      { ok: false, error: deleteError.message },
+      { ok: false, code: "DB_ERROR" },
       { status: 500 }
     );
   }
 
-  if (existing.image_path) {
+  if (existing.image_path && isOwnedStoragePath(existing.image_path, user.id)) {
     const { count } = await supabase
       .from("food_logs")
       .select("id", { count: "exact", head: true })

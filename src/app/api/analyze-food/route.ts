@@ -153,10 +153,16 @@ export async function POST(request: Request) {
   );
 
   if (result.ok && !result.skippedAi) {
+    let freeFixToken: string | undefined;
+    try {
+      freeFixToken = issueFreeFixToken(user.id);
+    } catch (err) {
+      console.error("[analyze-food] Unable to issue freeFixToken:", err);
+    }
     return NextResponse.json(
       {
         ...result,
-        freeFixToken: issueFreeFixToken(user.id),
+        ...(freeFixToken ? { freeFixToken } : {}),
       },
       { status: result.status }
     );

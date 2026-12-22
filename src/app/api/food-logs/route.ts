@@ -12,6 +12,7 @@ import {
   uploadFoodImage,
 } from "@/lib/food-storage";
 import { FoodBreakdownItemSchema } from "@/lib/gemini-schema";
+import { isOwnedStoragePath } from "@/lib/security";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { FoodLog } from "@/types/database";
 
@@ -40,7 +41,7 @@ const CreateFoodLogSchema = z.object({
   image_hash: z.string().max(128).nullable().optional(),
   image_path: z.string().max(300).nullable().optional(),
   is_favorite: z.boolean().optional(),
-  imageBase64: z.string().optional(),
+  imageBase64: z.string().max(750_000).optional(),
   imageExt: z.enum(["webp", "jpg"]).optional(),
 });
 
@@ -179,8 +180,18 @@ export async function POST(request: Request) {
   const input = parsed.data;
   const eatenAtIso = input.eaten_at ?? new Date().toISOString();
   const adminClient = createAdminClient();
-  let imagePath: string | null = input.image_path ?? null;
+  let imagePath: string | null = null;
   let uploadedNewImagePath: string | null = null;
+
+  if (input.image_path) {
+    if (!isOwnedStoragePath(input.image_path, user.id)) {
+      return NextResponse.json(
+        { ok: false, code: "INVALID_IMAGE_PATH" },
+        { status: 400 }
+      );
+    }
+    imagePath = input.image_path;
+  }
 
   if (input.imageBase64 && input.imageExt) {
     try {

@@ -72,6 +72,7 @@
 | `002_multi_ai_and_food_details.sql` | เพิ่ม `eaten_at_source`, `ai_explanation` ใน `food_logs`, เพิ่มคอลัมน์ตั้งค่า AI ใน `user_profiles`, สร้างตาราง `user_ai_keys` (BYOK เข้ารหัส) และ `system_ai_daily_usage` (Global Cap) |
 | `003_table_grants.sql` | Explicit PostgreSQL `GRANT`s ให้ `authenticated` / `service_role` และ revoke สิทธิ์ตาราง sensitive (`user_ai_keys`, `system_ai_daily_usage`) |
 | `004_barcode_and_label_source.sql` | เพิ่มค่า `'barcode'` และ `'label_ai'` ใน constraint `food_logs.source` |
+| `005_consumed_fix_tokens.sql` | ตาราง `consumed_fix_tokens` (service_role only) เก็บ nonce ของ `freeFixToken` กัน replay ข้าม serverless instance |
 
 ---
 

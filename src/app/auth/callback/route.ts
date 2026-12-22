@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminEmail, isSupabaseConfigured } from "@/lib/env";
+import { sanitizeRedirectPath } from "@/lib/security";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -7,7 +8,7 @@ export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
   const next = searchParams.get("next");
-  const safeNext = next && next.startsWith("/") ? next : "/";
+  const safeNext = sanitizeRedirectPath(next, origin);
 
   if (!isSupabaseConfigured()) {
     return NextResponse.redirect(`${origin}/login?setup=missing-env`);

@@ -1,7 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildStorageImagePath } from "@/lib/dedup";
+import { isOwnedStoragePath } from "@/lib/security";
 
 const FOOD_IMAGES_BUCKET = "food-images";
+const MAX_FOOD_IMAGE_BYTES = 524_288;
 
 export async function uploadFoodImage(
   supabase: SupabaseClient,
@@ -19,6 +21,9 @@ export async function uploadFoodImage(
     input.ext
   );
   const buffer = Buffer.from(input.base64, "base64");
+  if (buffer.byteLength > MAX_FOOD_IMAGE_BYTES) {
+    throw new Error("Image exceeds 512KB limit");
+  }
   const contentType = input.ext === "webp" ? "image/webp" : "image/jpeg";
 
   const { error: uploadError } = await supabase.storage
@@ -47,7 +52,7 @@ export async function uploadFoodImage(
       FOOD_IMAGES_BUCKET,
       {
         public: false,
-        fileSizeLimit: 1048576,
+        fileSizeLimit: MAX_FOOD_IMAGE_BYTES,
         allowedMimeTypes: ["image/webp", "image/jpeg"],
       }
     );
@@ -77,9 +82,8 @@ export async function createFoodImageSignedUrlMap(
   userId: string,
   paths: string[]
 ): Promise<Map<string, string>> {
-  const prefix = `${userId}/`;
   const safePaths = Array.from(
-    new Set(paths.filter((p) => typeof p === "string" && p.startsWith(prefix)))
+    new Set(paths.filter((p) => isOwnedStoragePath(p, userId)))
   );
   const urlMap = new Map<string, string>();
   if (safePaths.length === 0) {

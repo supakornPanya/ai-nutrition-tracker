@@ -5,6 +5,7 @@ import { testAiProviderConnection } from "@/lib/ai-providers";
 import { resolveUserAiRuntime } from "@/lib/ai-settings-server";
 import { classifyAiError } from "@/lib/analyze-food-service";
 import { requireApiUser } from "@/lib/api-auth";
+import { checkRateLimit } from "@/lib/security";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { UserRole } from "@/types/database";
 
@@ -23,6 +24,14 @@ export async function POST(request: Request) {
   const auth = await requireApiUser();
   if ("errorResponse" in auth) return auth.errorResponse;
   const { supabase, user } = auth;
+
+  const rate = checkRateLimit(`ai-test:${user.id}`, 10, 60_000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { ok: false, code: "RATE_LIMITED", retryAfterSec: rate.retryAfterSec },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } }
+    );
+  }
 
   let body: unknown;
   try {

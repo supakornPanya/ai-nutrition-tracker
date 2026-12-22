@@ -8,7 +8,7 @@ import {
 import { classifyAiError } from "@/lib/analyze-food-service";
 import { requireApiUser } from "@/lib/api-auth";
 import { getServerAiGlobalDailyCap } from "@/lib/env";
-import { consumeFreeFixToken } from "@/lib/fix-token";
+import { consumeFreeFixTokenPersistent } from "@/lib/fix-token";
 import { FoodAnalysisOutputSchema } from "@/lib/gemini-schema";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { QuotaReservationResult, UserProfile } from "@/types/database";
@@ -83,7 +83,9 @@ export async function POST(request: Request) {
   }
 
   const token = parsed.data.freeFixToken?.trim();
-  const usedFreeFix = token ? consumeFreeFixToken(token, user.id) : false;
+  const usedFreeFix = token
+    ? await consumeFreeFixTokenPersistent(adminClient, token, user.id)
+    : false;
   const shouldChargeQuota = !usedFreeFix && !runtime.usingByok;
 
   if (shouldChargeQuota) {

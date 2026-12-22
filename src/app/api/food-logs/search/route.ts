@@ -3,6 +3,7 @@ import type { FoodLogWithSignedUrl } from "@/app/api/food-logs/route";
 import { requireApiUser } from "@/lib/api-auth";
 import { getBangkokDayRangeUtc } from "@/lib/date-bkk";
 import { createFoodImageSignedUrlMap } from "@/lib/food-storage";
+import { sanitizePostgrestSearchTerm } from "@/lib/security";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { FoodLog, FoodSource } from "@/types/database";
 
@@ -15,10 +16,6 @@ const VALID_SOURCES = new Set<FoodSource>([
   "label_ai",
 ]);
 
-function sanitizeSearchTerm(raw: string): string {
-  return raw.replace(/[%_,()]/g, " ").trim().slice(0, 80);
-}
-
 export async function GET(request: Request) {
   const auth = await requireApiUser();
   if ("errorResponse" in auth) return auth.errorResponse;
@@ -26,7 +23,7 @@ export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url);
   const qRaw = searchParams.get("q") ?? "";
-  const q = sanitizeSearchTerm(qRaw);
+  const q = sanitizePostgrestSearchTerm(qRaw);
   const from = searchParams.get("from");
   const to = searchParams.get("to");
   const sourcesParam = searchParams.get("sources");
