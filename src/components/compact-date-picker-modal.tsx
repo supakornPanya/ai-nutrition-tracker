@@ -92,11 +92,11 @@ export function CompactDatePickerModal({
       aria-modal="true"
       aria-label="เลือกวันที่ (บันทึก/แก้ไข)"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 backdrop-blur-[2px] md:items-center md:p-6"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[90dvh] w-full max-w-md space-y-3.5 overflow-y-auto overscroll-contain rounded-t-[24px] border-t border-border-subtle bg-surface px-4 pb-8 pt-4"
+        className="max-h-[90dvh] w-full max-w-md space-y-3.5 overflow-y-auto overscroll-contain rounded-t-[24px] border-t border-border-subtle bg-surface px-4 pb-8 pt-4 md:max-w-sm md:rounded-2xl md:border md:p-5"
       >
         {/* Header */}
         <div className="flex items-center justify-between gap-2">

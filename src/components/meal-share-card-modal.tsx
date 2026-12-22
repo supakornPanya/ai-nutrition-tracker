@@ -330,11 +330,11 @@ export function MealShareCardModal({ log, onClose }: MealShareCardModalProps) {
       aria-modal="true"
       aria-label="แชร์เมนูอาหาร"
       onClick={onClose}
-      className="fixed inset-0 z-[65] flex items-end justify-center bg-black/75 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[65] flex items-end justify-center bg-black/75 backdrop-blur-[2px] md:items-center md:p-6"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[94dvh] w-full max-w-md space-y-3 overflow-y-auto overscroll-contain rounded-t-[24px] border-t border-border-subtle bg-surface px-4 pb-8 pt-4"
+        className="max-h-[94dvh] w-full max-w-md space-y-3 overflow-y-auto overscroll-contain rounded-t-[24px] border-t border-border-subtle bg-surface px-4 pb-8 pt-4 md:max-h-[90dvh] md:max-w-2xl md:rounded-2xl md:border md:p-6"
       >
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -349,87 +349,91 @@ export function MealShareCardModal({ log, onClose }: MealShareCardModalProps) {
           </button>
         </div>
 
-        {/* Style Switcher */}
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface-elevated p-1">
-          <button
-            type="button"
-            disabled={!hasPhoto}
-            onClick={() => setCardStyle("photo")}
-            className={`rounded-[9px] py-2 text-[11px] transition-colors disabled:opacity-40 ${
-              cardStyle === "photo"
-                ? "bg-accent font-bold text-on-accent"
-                : "font-semibold text-ink-secondary"
-            }`}
-          >
-            Photo Overlay (Strava)
-          </button>
-          <button
-            type="button"
-            onClick={() => setCardStyle("stat")}
-            className={`rounded-[9px] py-2 text-[11px] transition-colors ${
-              cardStyle === "stat"
-                ? "bg-accent font-bold text-on-accent"
-                : "font-semibold text-ink-secondary"
-            }`}
-          >
-            Stat Card (คลีน)
-          </button>
-        </div>
-
-        {/* Canvas PNG Preview */}
-        <div className="overflow-hidden rounded-[20px] border border-border-subtle bg-canvas">
-          {previewUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={previewUrl}
-              alt={`การ์ดแชร์ ${log.menu_name}`}
-              className="mx-auto max-h-[52dvh] w-auto object-contain"
-            />
-          ) : (
-            <div className="flex h-72 items-center justify-center text-xs text-ink-muted">
-              {rendering ? "กำลังสร้างการ์ดแชร์…" : "ไม่พบตัวอย่างการ์ด"}
-            </div>
-          )}
-        </div>
-
-        {/* Actions */}
-        <button
-          type="button"
-          disabled={rendering}
-          onClick={handleNativeShare}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent text-xs font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:opacity-50"
-        >
-          <Share2 className="h-4 w-4" />
-          <span>แชร์ลงแอป</span>
-        </button>
-
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            disabled={!previewUrl}
-            onClick={handleDownloadPng}
-            className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-border-subtle bg-surface-elevated text-xs font-semibold text-ink-primary hover:border-border-accent disabled:opacity-50"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>บันทึก PNG</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleCopyText}
-            className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-border-subtle bg-surface-elevated text-xs font-semibold text-ink-primary hover:border-border-accent"
-          >
-            {copied ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-teal" />
-                <span className="text-teal">คัดลอกแล้ว</span>
-              </>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-[260px_minmax(0,1fr)] md:items-start md:gap-6">
+          {/* Canvas PNG Preview */}
+          <div className="overflow-hidden rounded-[20px] border border-border-subtle bg-canvas">
+            {previewUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={previewUrl}
+                alt={`การ์ดแชร์ ${log.menu_name}`}
+                className="mx-auto max-h-[52dvh] w-auto object-contain md:max-h-[60dvh]"
+              />
             ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" />
-                <span>คัดลอกข้อความ</span>
-              </>
+              <div className="flex h-72 items-center justify-center text-xs text-ink-muted">
+                {rendering ? "กำลังสร้างการ์ดแชร์…" : "ไม่พบตัวอย่างการ์ด"}
+              </div>
             )}
-          </button>
+          </div>
+
+          <div className="space-y-3">
+            {/* Style Switcher */}
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface-elevated p-1">
+              <button
+                type="button"
+                disabled={!hasPhoto}
+                onClick={() => setCardStyle("photo")}
+                className={`rounded-[9px] py-2 text-[11px] transition-colors disabled:opacity-40 ${
+                  cardStyle === "photo"
+                    ? "bg-accent font-bold text-on-accent"
+                    : "font-semibold text-ink-secondary"
+                }`}
+              >
+                Photo Overlay (Strava)
+              </button>
+              <button
+                type="button"
+                onClick={() => setCardStyle("stat")}
+                className={`rounded-[9px] py-2 text-[11px] transition-colors ${
+                  cardStyle === "stat"
+                    ? "bg-accent font-bold text-on-accent"
+                    : "font-semibold text-ink-secondary"
+                }`}
+              >
+                Stat Card (คลีน)
+              </button>
+            </div>
+
+            {/* Actions */}
+            <button
+              type="button"
+              disabled={rendering}
+              onClick={handleNativeShare}
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent text-xs font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:opacity-50"
+            >
+              <Share2 className="h-4 w-4" />
+              <span>แชร์ลงแอป</span>
+            </button>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={!previewUrl}
+                onClick={handleDownloadPng}
+                className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-border-subtle bg-surface-elevated text-xs font-semibold text-ink-primary hover:border-border-accent disabled:opacity-50"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>บันทึก PNG</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyText}
+                className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-border-subtle bg-surface-elevated text-xs font-semibold text-ink-primary hover:border-border-accent"
+              >
+                {copied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-teal" />
+                    <span className="text-teal">คัดลอกแล้ว</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>คัดลอกข้อความ</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

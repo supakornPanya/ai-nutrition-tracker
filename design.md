@@ -62,6 +62,25 @@
 - **Strava-Style Share Card PNG (`meal-share-card-modal.tsx`):** สร้างการ์ด 1080×1350 PNG 2 แบบ (`Photo Overlay` และ `Stat Card`) ผ่าน same-origin image proxy (`/api/food-logs/[id]/image`) รองรับ Web Share API, Save PNG, และ Copy Text
 - **Body Composition (`/body`) & Export Backup (`/api/export`):** บันทึกน้ำหนัก/%ไขมัน/Lean Mass พร้อมกราฟ **แนวโน้มน้ำหนัก 4 สัปดาห์** (ย้ายมาจาก `/weekly`) และดาวน์โหลดข้อมูลย้อนหลังเป็น CSV (UTF-8 BOM) หรือ JSON ใน `/settings`
 
+### 3.5 Responsive Desktop Web UI & FigCraft Desktop Screens (`1440×900`)
+- **Breakpoints:**
+  - **Mobile (`< 768px`):** `max-w-md` + `BottomNav` + Bottom Sheets เดิม 100%
+  - **Tablet (`768px – 1023px` / `md:`):** `max-w-2xl` + `BottomNav` + Centered Dialogs
+  - **Desktop (`≥ 1024px` / `lg:`):** ซ่อน `BottomNav`, แสดง **Fixed Left Sidebar (`240px`, `desktop-sidebar.tsx`)** พร้อมปุ่ม `+ เพิ่มมื้ออาหาร (N)`, สถานะโควตา AI, Compact `ThemeToggle`, และคู่มือคีย์ลัด `?` + พื้นที่ทำงาน `max-w-[1200px]` แบบ **2-Column Telemetry Workspace**
+- **2-Column Layouts ต่อหน้า:**
+  - **`/` (`daily-food-log.tsx`):** ซ้าย Sticky (Date Header, Week Strip, Hero Calorie/Macro) | ขวา Hairline Meal Timeline
+  - **`/history` (`history-search-view.tsx`):** แท็บปฏิทินแสดง **Inline Day Preview Panel** ถาวรทางขวาบน `lg:` (ส่วน Mobile Modal จำกัดด้วย `lg:hidden`)
+  - **`/body` (`body-metrics-view.tsx`):** ซ้าย Summary + กราฟแนวโน้มน้ำหนัก 4 สัปดาห์ + ตารางประวัติ (เพิ่มคอลัมน์ `"หมายเหตุ"` บน `md:`+) | ขวา Sticky ฟอร์มบันทึก
+  - **`/settings` (`settings-view.tsx`):** Account Bar ด้านบน (ปุ่มออกจากระบบมุมขวา) + แบ่ง 2 คอลัมน์ (เป้าหมาย/Buffet/Theme | Multi-AI BYOK/Export)
+  - **`/login` (`login/page.tsx`):** Split-Screen (ซ้าย Brand Hero + Spec List | ขวา Google Login Surface Card)
+- **Desktop Ergonomics & Shortcuts (`use-desktop-shortcuts.ts`):**
+  - **Drag & Drop** และ **วางรูปจากคลิปบอร์ด (`Ctrl+V`)** ใน `AddFoodSheet`
+  - คีย์ลัด: `N` (เพิ่มมื้ออาหาร), `← / →` (เปลี่ยนวันในหน้า `/`), `?` (เปิดคู่มือคีย์ลัด), `Esc` (ปิด Dialog) — ปิดอัตโนมัติขณะพิมพ์ในช่องกรอกข้อมูล, ใช้งาน IME ภาษาไทย (`isComposing`), หรือมี Modal เปิดอยู่
+- **FigCraft Pages ล่าสุด:**
+  - `04 — Desktop Screens (Dark Mode)` (7 หน้า 1440×900)
+  - `05 — Desktop Light Showcase` (2 หน้า 1440×900)
+  - Previews: `design/previews/overview-04-desktop-screens.png`, `design/previews/overview-05-desktop-light.png`, และ `design/previews/desktop/{dark,light}/`
+
 ---
 
 ## 4. โครงสร้างฐานข้อมูล & Migrations (`supabase/migrations/`)

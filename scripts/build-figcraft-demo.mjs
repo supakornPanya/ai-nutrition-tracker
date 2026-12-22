@@ -2134,6 +2134,980 @@ function buildDesignSystemCommands() {
 }
 
 // ---------------------------------------------------------------------------
+// 5B. Desktop Screens (1440x900) — Dark Mode (7 Screens) & Light Showcase (2)
+// ---------------------------------------------------------------------------
+function desktopSidebar(activeKey = "log") {
+  const navItems = [
+    { key: "log", label: "บันทึก", icon: ICONS.bowl },
+    { key: "history", label: "ประวัติ", icon: ICONS.calendar },
+    { key: "body", label: "สัดส่วน", icon: ICONS.scale },
+    { key: "settings", label: "ตั้งค่า", icon: ICONS.gear },
+  ];
+
+  return vbox("DesktopSidebar", {
+    width: 240,
+    padding: [22, 16, 18, 16],
+    fill: "bg/surface",
+    stroke: "border/subtle",
+    strokeWeight: 1,
+    mainAlign: "spaceBetween",
+    crossAlign: "min",
+    sizingH: "fixed",
+    sizingV: "fill",
+  }, [
+    vbox("SidebarTop", { gap: 20, sizingH: "fill" }, [
+      hbox("BrandRow", { gap: 10, sizingH: "fill", crossAlign: "center" }, [
+        hbox("BrandMark", {
+          width: 34,
+          height: 34,
+          fill: "bg/surface-elevated",
+          stroke: "border/subtle",
+          radius: 10,
+          mainAlign: "center",
+          crossAlign: "center",
+          sizingH: "fixed",
+          sizingV: "fixed",
+        }, [
+          vec("LensLogo", ICONS.lens, { width: 18, height: 18, stroke: "text/primary", strokeWeight: 2 }),
+        ]),
+        vbox("BrandText", { gap: 0, sizingH: "hug" }, [
+          txt("MacroLens", { size: 15, weight: 700, numeric: true, color: "text/primary" }),
+          txt("Telemetry Tracker", { size: 10, weight: 500, color: "text/muted" }),
+        ]),
+      ]),
+
+      hbox("SidebarAddCTA", {
+        height: 42,
+        padding: [0, 12, 0, 14],
+        fill: "accent/primary",
+        radius: 12,
+        mainAlign: "spaceBetween",
+        crossAlign: "center",
+        sizingH: "fill",
+        sizingV: "fixed",
+      }, [
+        hbox("AddCTALeft", { gap: 8, crossAlign: "center", sizingH: "hug" }, [
+          vec("PlusIco", ICONS.plus, { width: 15, height: 15, stroke: "text/on-accent", strokeWeight: 2.3 }),
+          txt("เพิ่มมื้ออาหาร", { size: 13, weight: 600, color: "text/on-accent" }),
+        ]),
+        hbox("KeyN", {
+          padding: [2, 6, 2, 6],
+          fill: "text/on-accent",
+          opacity: 0.2,
+          radius: 6,
+          sizingH: "hug",
+          sizingV: "hug",
+        }, [
+          txt("N", { size: 10, weight: 700, numeric: true, color: "text/on-accent" }),
+        ]),
+      ]),
+
+      vbox("SidebarNav", { gap: 4, sizingH: "fill" }, navItems.map((item) => {
+        const active = item.key === activeKey;
+        return hbox(`NavItem:${item.key}`, {
+          gap: 10,
+          height: 40,
+          padding: [0, 12, 0, 12],
+          fill: active ? "accent/primary-soft" : "none",
+          stroke: active ? "border/subtle" : undefined,
+          radius: 11,
+          crossAlign: "center",
+          sizingH: "fill",
+          sizingV: "fixed",
+        }, [
+          vec(`NavIco:${item.key}`, item.icon, {
+            width: 17,
+            height: 17,
+            stroke: active ? "accent/primary" : "text/muted",
+            strokeWeight: active ? 2.1 : 1.7,
+          }),
+          txt(item.label, {
+            size: 13,
+            weight: active ? 700 : 500,
+            color: active ? "text/primary" : "text/secondary",
+          }),
+        ]);
+      })),
+    ]),
+
+    vbox("SidebarFooter", { gap: 10, sizingH: "fill" }, [
+      divider("FooterDiv"),
+      hbox("QuotaPill", {
+        padding: [6, 10, 6, 10],
+        fill: "bg/surface-elevated",
+        radius: 10,
+        mainAlign: "spaceBetween",
+        crossAlign: "center",
+        sizingH: "fill",
+      }, [
+        hbox("QuotaDotLabel", { gap: 6, crossAlign: "center", sizingH: "hug" }, [
+          ellipse("QuotaDot", { width: 6, height: 6, fill: "accent/teal" }),
+          txt("โควตา AI วันนี้", { size: 11, weight: 500, color: "text/secondary" }),
+        ]),
+        txt("2/3", { size: 11, weight: 700, numeric: true, color: "text/primary" }),
+      ]),
+      hbox("ThemeCompact", {
+        gap: 2,
+        padding: 3,
+        fill: "bg/canvas",
+        stroke: "border/subtle",
+        radius: 10,
+        sizingH: "fill",
+      }, [
+        hbox("OptSys", { padding: [5, 0, 5, 0], radius: 7, mainAlign: "center", sizingH: "fill" }, [
+          txt("ระบบ", { size: 10, weight: 500, color: "text/secondary" }),
+        ]),
+        hbox("OptLight", { padding: [5, 0, 5, 0], radius: 7, mainAlign: "center", sizingH: "fill" }, [
+          txt("สว่าง", { size: 10, weight: 500, color: "text/secondary" }),
+        ]),
+        hbox("OptDark", { padding: [5, 0, 5, 0], fill: "accent/primary", radius: 7, mainAlign: "center", sizingH: "fill" }, [
+          txt("มืด", { size: 10, weight: 700, color: "text/on-accent" }),
+        ]),
+      ]),
+      hbox("ShortcutsHint", {
+        padding: [6, 10, 6, 10],
+        radius: 10,
+        mainAlign: "spaceBetween",
+        crossAlign: "center",
+        sizingH: "fill",
+      }, [
+        txt("คีย์ลัด Desktop", { size: 11, weight: 500, color: "text/muted" }),
+        hbox("KeyQ", {
+          padding: [1, 6, 1, 6],
+          fill: "bg/surface-elevated",
+          stroke: "border/subtle",
+          radius: 5,
+          sizingH: "hug",
+        }, [
+          txt("?", { size: 10, weight: 700, numeric: true, color: "text/secondary" }),
+        ]),
+      ]),
+    ]),
+  ]);
+}
+
+function desktopShellFrame(name, x, y, activeKey, contentChildren, { gap = 24 } = {}) {
+  return {
+    type: "frame",
+    name,
+    x,
+    y,
+    width: 1440,
+    height: 900,
+    props: {
+      layout: "horizontal",
+      gap: 0,
+      padding: 0,
+      fill: V("bg/canvas"),
+      stroke: V("border/subtle"),
+      strokeWeight: 1,
+      strokeAlign: "inside",
+      cornerRadius: 16,
+      clip: true,
+    },
+    children: [
+      desktopSidebar(activeKey),
+      vbox("DesktopMain", {
+        gap,
+        padding: [34, 44, 32, 44],
+        sizingH: "fill",
+        sizingV: "fill",
+        clip: true,
+      }, contentChildren),
+    ],
+  };
+}
+
+function desktopMealRow(m, isLast = false) {
+  return vbox(`DMealWrap:${m.title}`, { gap: 0, sizingH: "fill" }, [
+    hbox(`DMeal:${m.title}`, {
+      gap: 16,
+      padding: [14, 0, 14, 0],
+      mainAlign: "spaceBetween",
+      crossAlign: "center",
+      sizingH: "fill",
+    }, [
+      txt(m.time, { size: 12, weight: 500, numeric: true, color: "text/muted", width: 44 }),
+      hbox(`DThumb:${m.title}`, {
+        width: 56,
+        height: 56,
+        fill: "bg/surface-elevated",
+        stroke: "border/subtle",
+        radius: 12,
+        mainAlign: "center",
+        crossAlign: "center",
+        sizingH: "fixed",
+        sizingV: "fixed",
+      }, [
+        vec(`DThumbIco:${m.title}`, m.icon || ICONS.bowl, { width: 20, height: 20, stroke: "text/muted", strokeWeight: 1.6 }),
+      ]),
+      vbox(`DMealInfo:${m.title}`, { gap: 6, sizingH: "fill" }, [
+        hbox(`DTitleRow:${m.title}`, { gap: 8, crossAlign: "center", sizingH: "fill" }, [
+          txt(m.title, { size: 14, weight: 600, color: "text/primary" }),
+          ...(m.isFav ? [vec(`DFav:${m.title}`, ICONS.star, { width: 12, height: 12, stroke: "accent/amber", fill: "accent/amber" })] : []),
+          ...(m.isBuffet ? [badge("Buffet", { bg: "accent/amber-soft", fg: "accent/amber", size: 10 })] : []),
+        ]),
+        hbox(`DMacroLine:${m.title}`, { gap: 14, crossAlign: "center", sizingH: "hug" }, [
+          txt(`P ${m.p}g`, { size: 11, weight: 600, numeric: true, color: "accent/teal" }),
+          txt(`C ${m.c}g`, { size: 11, weight: 600, numeric: true, color: "accent/amber" }),
+          txt(`F ${m.f}g`, { size: 11, weight: 600, numeric: true, color: "accent/rose" }),
+          txt(`·  ${m.source}`, { size: 11, weight: 400, color: "text/muted" }),
+        ]),
+        hbox(`DSplitBar:${m.title}`, { gap: 2, height: 4, width: 260, radius: 99, clip: true, sizingH: "fixed", sizingV: "fixed" }, [
+          rect("SP", { width: m.bp || 95, height: 4, fill: "accent/teal", sizingH: "fixed", sizingV: "fixed" }),
+          rect("SC", { width: m.bc || 105, height: 4, fill: "accent/amber", sizingH: "fixed", sizingV: "fixed" }),
+          rect("SF", { width: m.bf || 56, height: 4, fill: "accent/rose", sizingH: "fixed", sizingV: "fixed" }),
+        ]),
+      ]),
+      hbox(`DMealRight:${m.title}`, { gap: 18, crossAlign: "center", sizingH: "hug" }, [
+        vbox(`DKcal:${m.title}`, { gap: 1, crossAlign: "max", sizingH: "hug" }, [
+          txt(m.kcal, { size: 18, weight: 700, numeric: true, color: "text/primary" }),
+          txt("kcal", { size: 10, weight: 500, color: "text/muted" }),
+        ]),
+        hbox(`DActs:${m.title}`, { gap: 8, sizingH: "hug" }, [
+          hbox("ShareBtn", { width: 32, height: 32, fill: "bg/surface-elevated", stroke: "border/subtle", radius: 8, mainAlign: "center", sizingH: "fixed", sizingV: "fixed" }, [
+            vec("ShIco", ICONS.share, { width: 13, height: 13, stroke: "text/secondary" }),
+          ]),
+          hbox("StarBtn", { width: 32, height: 32, fill: "bg/surface-elevated", stroke: "border/subtle", radius: 8, mainAlign: "center", sizingH: "fixed", sizingV: "fixed" }, [
+            vec("StIco", ICONS.star, { width: 13, height: 13, stroke: m.isFav ? "accent/amber" : "text/secondary", fill: m.isFav ? "accent/amber" : "none" }),
+          ]),
+        ]),
+      ]),
+    ]),
+    ...(isLast ? [] : [divider(`DMealDiv:${m.title}`)]),
+  ]);
+}
+
+function buildDesktop01Login(x, y) {
+  const specs = [
+    { num: "01", title: "AI Vision วิเคราะห์อาหารไทย", sub: "แยกส่วนประกอบ Breakdown + ตัวคูณ 0.5x / 1x / 1.5x" },
+    { num: "02", title: "กันรูปซ้ำอัจฉริยะ 2 ระดับ", sub: "บล็อกไฟล์ซ้ำทันที และเตือนมื้อเดียวกันภายใน 2 นาที" },
+    { num: "03", title: "Weekly Trend & Lean Mass", sub: "เฉลี่ยตามวันที่บันทึกจริง ลดความผันผวนรายวัน" },
+  ];
+  return {
+    type: "frame",
+    name: "01 Login (Desktop Split)",
+    x,
+    y,
+    width: 1440,
+    height: 900,
+    props: {
+      layout: "horizontal",
+      gap: 72,
+      padding: [80, 140, 80, 140],
+      mainAlign: "center",
+      crossAlign: "center",
+      fill: V("bg/canvas"),
+      stroke: V("border/subtle"),
+      strokeWeight: 1,
+      strokeAlign: "inside",
+      cornerRadius: 16,
+      clip: true,
+    },
+    children: [
+      vbox("LoginLeft", { gap: 32, sizingH: "fill" }, [
+        vbox("HeroBrand", { gap: 16, sizingH: "fill" }, [
+          hbox("LogoBox", {
+            width: 60,
+            height: 60,
+            fill: "bg/surface",
+            stroke: "border/subtle",
+            radius: 18,
+            mainAlign: "center",
+            crossAlign: "center",
+            sizingH: "fixed",
+            sizingV: "fixed",
+          }, [
+            vec("Lens", ICONS.lens, { width: 30, height: 30, stroke: "text/primary", strokeWeight: 2 }),
+          ]),
+          txt("MacroLens", { size: 42, weight: 700, numeric: true, color: "text/primary" }),
+          txt("ติดตามโภชนาการจากรูปถ่ายด้วย AI และแนวโน้มสัดส่วนร่างกายรายสัปดาห์ — ใช้งานได้ทั้งมือถือและเดสก์ท็อป", {
+            size: 16,
+            weight: 400,
+            color: "text/secondary",
+            width: 520,
+          }),
+        ]),
+        vbox("SpecList", { gap: 0, sizingH: "fill" }, [
+          divider("SpecTop"),
+          ...specs.flatMap((s) => [
+            hbox(`Spec:${s.num}`, { gap: 16, padding: [18, 0, 18, 0], crossAlign: "min", sizingH: "fill" }, [
+              txt(s.num, { size: 13, weight: 700, numeric: true, color: "text/muted", width: 28 }),
+              vbox(`SpecCopy:${s.num}`, { gap: 3, sizingH: "fill" }, [
+                txt(s.title, { size: 15, weight: 600, color: "text/primary" }),
+                txt(s.sub, { size: 13, weight: 400, color: "text/secondary" }),
+              ]),
+            ]),
+            divider(`SpecDiv:${s.num}`),
+          ]),
+        ]),
+      ]),
+
+      vbox("LoginCardRight", {
+        gap: 20,
+        width: 420,
+        padding: 32,
+        fill: "bg/surface",
+        stroke: "border/subtle",
+        radius: 20,
+        sizingH: "fixed",
+        sizingV: "hug",
+      }, [
+        vbox("CardHead", { gap: 6, sizingH: "fill" }, [
+          txt("เข้าสู่ระบบ", { size: 22, weight: 700, color: "text/primary" }),
+          txt("เชื่อมต่อบัญชี Google เพื่อซิงก์ข้อมูลระหว่างมือถือและคอมพิวเตอร์", {
+            size: 13,
+            color: "text/secondary",
+            width: 356,
+          }),
+        ]),
+        button("เข้าสู่ระบบด้วย Google", {
+          variant: "primary",
+          height: 48,
+          iconVec: vec("G", ICONS.google, { width: 16, height: 16, stroke: "text/on-accent", fill: "text/on-accent", strokeWeight: 0 }),
+        }),
+        divider("CardDiv"),
+        hbox("CardFoot", { mainAlign: "spaceBetween", sizingH: "fill" }, [
+          txt("โควตา AI ฟรี 3 ครั้ง/วัน", { size: 11, color: "text/muted" }),
+          txt("กรอกมือไม่จำกัด", { size: 11, color: "text/muted" }),
+        ]),
+      ]),
+    ],
+  };
+}
+
+function buildDesktop02DailyLog(x, y, name = "02 Daily Food Log (Desktop)") {
+  const days = [
+    { d: "จ", n: "16", dot: true },
+    { d: "อ", n: "17", dot: true },
+    { d: "พ", n: "18", dot: true },
+    { d: "พฤ", n: "19", active: true, dot: true },
+    { d: "ศ", n: "20", dot: false },
+    { d: "ส", n: "21", dot: false },
+    { d: "อา", n: "22", dot: false },
+  ];
+  const meals = [
+    { time: "08:15", title: "กรีกโยเกิร์ต + เวย์โปรตีน + กล้วย", kcal: "340", p: 32, c: 42, f: 4, source: "Photo AI · EXIF", icon: ICONS.camera, isFav: true, bp: 110, bc: 120, bf: 26 },
+    { time: "12:20", title: "ข้าวกะเพราอกไก่ไข่ดาว (ข้าวครึ่งจาน)", kcal: "585", p: 42, c: 58, f: 18, source: "Photo AI · EXIF", icon: ICONS.camera, isFav: true, bp: 102, bc: 98, bf: 56 },
+    { time: "15:40", title: "นมถั่วเหลืองสูตรน้ำตาลน้อย", kcal: "145", p: 14, c: 12, f: 4, source: "บาร์โค้ด · กรอกเวลาเอง", icon: ICONS.lens, bp: 90, bc: 95, bf: 70 },
+    { time: "19:05", title: "แซลมอนย่าง + ข้าวกล้อง + ผักลวก", kcal: "570", p: 30, c: 50, f: 26, source: "Text AI · เวลาอัปโหลด", icon: ICONS.spark, bp: 74, bc: 88, bf: 94 },
+  ];
+
+  return desktopShellFrame(name, x, y, "log", [
+    hbox("DailyWorkspace", { gap: 36, crossAlign: "min", sizingH: "fill", sizingV: "fill" }, [
+      // Left Sticky Telemetry Column (360px)
+      vbox("DailyLeftCol", { gap: 18, width: 360, sizingH: "fixed", sizingV: "hug" }, [
+        hbox("DateHeader", { mainAlign: "spaceBetween", crossAlign: "center", sizingH: "fill" }, [
+          hbox("DateBtn", { gap: 6, crossAlign: "center", sizingH: "hug" }, [
+            txt("พฤ. 19 ธ.ค.", { size: 22, weight: 700, color: "text/primary" }),
+            txt("▾", { size: 14, weight: 600, color: "text/muted" }),
+          ]),
+          badge("AI 2/3", { bg: "accent/teal-soft", fg: "accent/teal", numeric: true }),
+        ]),
+
+        hbox("WeekStrip", { gap: 4, padding: 6, fill: "bg/surface", stroke: "border/subtle", radius: 14, sizingH: "fill" }, days.map((dy) => (
+          vbox(`Day:${dy.n}`, {
+            gap: 4,
+            padding: [8, 0, 8, 0],
+            fill: dy.active ? "accent/primary" : "none",
+            radius: 10,
+            mainAlign: "center",
+            crossAlign: "center",
+            sizingH: "fill",
+          }, [
+            txt(dy.d, { size: 10, weight: dy.active ? 700 : 500, color: dy.active ? "text/on-accent" : "text/muted" }),
+            txt(dy.n, { size: 14, weight: 700, numeric: true, color: dy.active ? "text/on-accent" : "text/primary" }),
+            ellipse(`Dot:${dy.n}`, { width: 4, height: 4, fill: dy.dot ? (dy.active ? "text/on-accent" : "text/muted") : "none" }),
+          ])
+        ))),
+
+        v2HeroSummaryCard(),
+
+        hbox("KeyTip", { gap: 8, padding: [10, 14, 10, 14], fill: "bg/surface", stroke: "border/subtle", radius: 12, sizingH: "fill" }, [
+          txt("คีย์ลัด:", { size: 11, weight: 600, color: "text/secondary" }),
+          txt("← / → เปลี่ยนวัน  ·  N เพิ่มมื้ออาหาร", { size: 11, weight: 500, color: "text/muted" }),
+        ]),
+      ]),
+
+      // Right Fluid Meal Timeline Column
+      vbox("DailyRightCol", { gap: 12, sizingH: "fill" }, [
+        hbox("TimelineHead", { mainAlign: "spaceBetween", crossAlign: "center", sizingH: "fill" }, [
+          hbox("TimelineTitleGrp", { gap: 10, crossAlign: "baseline", sizingH: "hug" }, [
+            txt("มื้ออาหารวันนี้", { size: 18, weight: 700, color: "text/primary" }),
+            txt("4 รายการ", { size: 12, weight: 500, numeric: true, color: "text/muted" }),
+          ]),
+          hbox("InlineAddBtn", {
+            gap: 6,
+            padding: [7, 14, 7, 14],
+            fill: "bg/surface",
+            stroke: "border/subtle",
+            radius: 10,
+            crossAlign: "center",
+            sizingH: "hug",
+          }, [
+            vec("P", ICONS.plus, { width: 13, height: 13, stroke: "text/primary" }),
+            txt("เพิ่มมื้อ", { size: 12, weight: 600, color: "text/primary" }),
+          ]),
+        ]),
+
+        vbox("MealLedger", { gap: 0, sizingH: "fill" }, [
+          divider("LedgerTop"),
+          ...meals.map((m, idx) => desktopMealRow(m, idx === meals.length - 1)),
+        ]),
+      ]),
+    ]),
+  ]);
+}
+
+function buildDesktop03AddAIPreviewDialog(x, y) {
+  const breakdown = [
+    { item: "ข้าวสวยหอมมะลิ", portion: "1 ถ้วย (150g)", kcal: 195, p: 4, c: 42, f: 1, tag: "AI" },
+    { item: "อกไก่ผัดกะเพรา", portion: "120g", kcal: 245, p: 32, c: 8, f: 9, tag: "แก้ไขแล้ว" },
+    { item: "ไข่ดาวทอด", portion: "1 ฟอง", kcal: 145, p: 6, c: 1, f: 12, tag: "AI" },
+  ];
+  return {
+    type: "frame",
+    name: "03 Add Food & AI Preview Dialog (Desktop)",
+    x,
+    y,
+    width: 1440,
+    height: 900,
+    props: {
+      layout: "horizontal",
+      mainAlign: "center",
+      crossAlign: "center",
+      padding: 40,
+      fill: V("bg/canvas"),
+      stroke: V("border/subtle"),
+      strokeWeight: 1,
+      strokeAlign: "inside",
+      cornerRadius: 16,
+      clip: true,
+    },
+    children: [
+      vbox("AIPreviewDialog", {
+        gap: 20,
+        width: 960,
+        padding: 28,
+        fill: "bg/surface",
+        stroke: "border/accent",
+        radius: 20,
+        sizingH: "fixed",
+        sizingV: "hug",
+      }, [
+        hbox("DialogHeader", { mainAlign: "spaceBetween", crossAlign: "center", sizingH: "fill" }, [
+          hbox("DTitle", { gap: 10, crossAlign: "center", sizingH: "hug" }, [
+            txt("ตรวจสอบผลวิเคราะห์ AI", { size: 18, weight: 700, color: "text/primary" }),
+            badge("Photo AI · EXIF", { bg: "accent/teal-soft", fg: "accent/teal" }),
+            badge("Drag & Drop / Ctrl+V", { bg: "bg/surface-elevated", fg: "text/secondary", stroke: "border/subtle" }),
+          ]),
+          txt("Esc เพื่อปิด", { size: 11, weight: 500, color: "text/muted" }),
+        ]),
+
+        divider("DlgDiv"),
+
+        hbox("DlgTwoCol", { gap: 28, crossAlign: "min", sizingH: "fill" }, [
+          // Left Column: Photo + AI Explanation + Date/Source
+          vbox("DlgLeft", { gap: 14, width: 340, sizingH: "fixed" }, [
+            vbox("PhotoFrame", {
+              height: 220,
+              fill: "bg/surface-elevated",
+              stroke: "border/subtle",
+              radius: 16,
+              mainAlign: "center",
+              crossAlign: "center",
+              gap: 10,
+              sizingH: "fill",
+              sizingV: "fixed",
+            }, [
+              vec("CamBig", ICONS.camera, { width: 32, height: 32, stroke: "text/muted", strokeWeight: 1.5 }),
+              txt("ภาพอาหารที่บีบอัดแล้ว (WebP 768px)", { size: 12, weight: 500, color: "text/secondary" }),
+              txt("ลากรูปใหม่มาวาง หรือกด Ctrl+V เพื่อเปลี่ยน", { size: 11, color: "text/muted" }),
+            ]),
+            vbox("AIExplain", { gap: 6, padding: 14, fill: "bg/canvas", stroke: "border/subtle", radius: 14 }, [
+              txt("สิ่งที่ AI เห็นในภาพ", { size: 12, weight: 700, color: "text/primary" }),
+              txt("พบข้าวสวยประมาณ 1 ทัพพีครึ่ง ผัดกะเพราอกไก่สับน้ำมันน้อย และไข่ดาวขอบกรอบ 1 ฟอง คำนวณจากขนาดจานมาตรฐาน 9 นิ้ว", {
+                size: 12,
+                color: "text/secondary",
+                width: 312,
+              }),
+            ]),
+            hbox("DateSourceBox", { padding: [10, 12, 10, 12], fill: "bg/surface-elevated", radius: 12, mainAlign: "spaceBetween", sizingH: "fill" }, [
+              txt("19 ธ.ค. · 12:20 น.", { size: 12, weight: 600, numeric: true, color: "text/primary" }),
+              txt("จาก EXIF", { size: 11, weight: 600, color: "accent/teal" }),
+            ]),
+          ]),
+
+          // Right Column: Menu Name + Multipliers + Macro Grid + Ingredient Editor + Save
+          vbox("DlgRight", { gap: 16, sizingH: "fill" }, [
+            hbox("MenuNameRow", { gap: 10, crossAlign: "center", sizingH: "fill" }, [
+              hbox("MenuInput", { padding: [10, 14, 10, 14], fill: "bg/surface-elevated", stroke: "border/subtle", radius: 12, sizingH: "fill" }, [
+                txt("ข้าวกะเพราอกไก่ไข่ดาว", { size: 15, weight: 700, color: "text/primary" }),
+              ]),
+              hbox("MultRow", { gap: 4, padding: 4, fill: "bg/canvas", stroke: "border/subtle", radius: 10, sizingH: "hug" }, [
+                badge("0.5x", { bg: "none", fg: "text/secondary", numeric: true }),
+                badge("1x", { bg: "accent/primary", fg: "text/on-accent", numeric: true }),
+                badge("1.5x", { bg: "none", fg: "text/secondary", numeric: true }),
+              ]),
+            ]),
+
+            hbox("MacroSummary4", { gap: 10, sizingH: "fill" }, [
+              vbox("M1", { padding: 12, fill: "bg/canvas", stroke: "border/subtle", radius: 12, gap: 2, sizingH: "fill" }, [
+                txt("แคลอรี่", { size: 10, color: "text/muted" }),
+                txt("585", { size: 22, weight: 700, numeric: true, color: "text/primary" }),
+              ]),
+              vbox("M2", { padding: 12, fill: "bg/canvas", stroke: "border/subtle", radius: 12, gap: 2, sizingH: "fill" }, [
+                txt("โปรตีน (g)", { size: 10, color: "text/muted" }),
+                txt("42", { size: 22, weight: 700, numeric: true, color: "accent/teal" }),
+              ]),
+              vbox("M3", { padding: 12, fill: "bg/canvas", stroke: "border/subtle", radius: 12, gap: 2, sizingH: "fill" }, [
+                txt("คาร์บ (g)", { size: 10, color: "text/muted" }),
+                txt("51", { size: 22, weight: 700, numeric: true, color: "accent/amber" }),
+              ]),
+              vbox("M4", { padding: 12, fill: "bg/canvas", stroke: "border/subtle", radius: 12, gap: 2, sizingH: "fill" }, [
+                txt("ไขมัน (g)", { size: 10, color: "text/muted" }),
+                txt("22", { size: 22, weight: 700, numeric: true, color: "accent/rose" }),
+              ]),
+            ]),
+
+            vbox("FixBox", { gap: 8, padding: 12, fill: "bg/canvas", stroke: "border/accent", radius: 12 }, [
+              hbox("FixHead", { mainAlign: "spaceBetween", sizingH: "fill" }, [
+                txt("ปรับผลด้วย AI (ฟรี 1 ครั้ง)", { size: 12, weight: 600, color: "text/primary" }),
+                txt("Single-use token", { size: 10, color: "text/muted" }),
+              ]),
+              hbox("FixInputRow", { gap: 8, sizingH: "fill" }, [
+                hbox("FixInp", { height: 36, padding: [0, 12, 0, 12], fill: "bg/surface-elevated", stroke: "border/subtle", radius: 9, sizingH: "fill", sizingV: "fixed" }, [
+                  txt("เช่น เปลี่ยนเป็นข้าวครึ่งจาน ไม่ใส่ไข่แดง...", { size: 11, color: "text/muted" }),
+                ]),
+                hbox("FixBtn", { height: 36, padding: [0, 14, 0, 14], fill: "bg/surface-elevated", stroke: "border/accent", radius: 9, sizingH: "hug", sizingV: "fixed" }, [
+                  txt("ปรับด้วย AI", { size: 11, weight: 600, color: "text/primary" }),
+                ]),
+              ]),
+            ]),
+
+            vbox("IngredientsBox", { gap: 0, sizingH: "fill" }, [
+              hbox("IngHead", { mainAlign: "spaceBetween", padding: [0, 0, 6, 0], sizingH: "fill" }, [
+                txt("ส่วนประกอบ (Auto-Sum)", { size: 12, weight: 700, color: "text/primary" }),
+                txt("+ เพิ่มวัตถุดิบ", { size: 11, weight: 600, color: "accent/teal" }),
+              ]),
+              divider("IngTop"),
+              ...breakdown.flatMap((b) => [
+                hbox(`Ing:${b.item}`, { padding: [9, 0, 9, 0], mainAlign: "spaceBetween", sizingH: "fill" }, [
+                  hbox(`IngL:${b.item}`, { gap: 8, crossAlign: "center", sizingH: "hug" }, [
+                    txt(b.item, { size: 12, weight: 600, color: "text/primary" }),
+                    txt(b.portion, { size: 11, color: "text/muted" }),
+                    ...(b.tag === "แก้ไขแล้ว" ? [badge("แก้ไขแล้ว", { bg: "accent/amber-soft", fg: "accent/amber", size: 9 })] : []),
+                  ]),
+                  txt(`${b.kcal} kcal  ·  P${b.p} C${b.c} F${b.f}`, { size: 11, weight: 600, numeric: true, color: "text/secondary" }),
+                ]),
+                divider(`IngD:${b.item}`),
+              ]),
+            ]),
+
+            hbox("DlgActions", { gap: 10, sizingH: "fill" }, [
+              hbox("BackBtn", { height: 44, padding: [0, 20, 0, 20], fill: "bg/surface-elevated", stroke: "border/subtle", radius: 12, sizingH: "hug", sizingV: "fixed" }, [
+                txt("ย้อนกลับ", { size: 13, weight: 600, color: "text/primary" }),
+              ]),
+              button("ยืนยันบันทึกมื้ออาหาร", { variant: "primary", height: 44 }),
+            ]),
+          ]),
+        ]),
+      ]),
+    ],
+  };
+}
+
+function buildDesktop04HistoryCalendar(x, y, name = "04 History — Calendar Split (Desktop)") {
+  const dow = ["จ", "อ", "พ", "พฤ", "ศ", "ส", "อา"];
+  const weeks = [
+    [
+      { n: "9", k: "2.1k", s: "ok" }, { n: "10", k: "1.9k", s: "ok" }, { n: "11", k: "2.5k", s: "over" },
+      { n: "12", k: "2.0k", s: "ok" }, { n: "13", k: "1.5k", s: "under" }, { n: "14", k: "2.1k", s: "ok" }, { n: "15", k: "—", s: "empty" },
+    ],
+    [
+      { n: "16", k: "2.0k", s: "ok" }, { n: "17", k: "2.2k", s: "ok" }, { n: "18", k: "1.8k", s: "under" },
+      { n: "19", k: "1.6k", s: "ok", sel: true }, { n: "20", k: "—", s: "empty" }, { n: "21", k: "—", s: "empty" }, { n: "22", k: "—", s: "empty" },
+    ],
+    [
+      { n: "23", k: "—", s: "empty" }, { n: "24", k: "—", s: "empty" }, { n: "25", k: "—", s: "empty" },
+      { n: "26", k: "—", s: "empty" }, { n: "27", k: "—", s: "empty" }, { n: "28", k: "—", s: "empty" }, { n: "29", k: "—", s: "empty" },
+    ],
+  ];
+  const stStyle = {
+    ok: { bg: "accent/teal-soft", fg: "accent/teal", br: "accent/teal" },
+    under: { bg: "accent/amber-soft", fg: "accent/amber", br: "accent/amber" },
+    over: { bg: "accent/rose-soft", fg: "accent/rose", br: "accent/rose" },
+    empty: { bg: "bg/surface-elevated", fg: "text/muted", br: "border/subtle" },
+  };
+  const previewMeals = [
+    { t: "08:15", name: "กรีกโยเกิร์ต + เวย์โปรตีน", kcal: "340 kcal" },
+    { t: "12:20", name: "ข้าวกะเพราอกไก่ไข่ดาว", kcal: "585 kcal" },
+    { t: "15:40", name: "นมถั่วเหลืองน้ำตาลน้อย", kcal: "145 kcal" },
+    { t: "19:05", name: "แซลมอนย่าง + ข้าวกล้อง", kcal: "570 kcal" },
+  ];
+
+  return desktopShellFrame(name, x, y, "history", [
+    hbox("HistTopBar", { mainAlign: "spaceBetween", crossAlign: "center", gap: 20, sizingH: "fill" }, [
+      txt("ประวัติ", { size: 22, weight: 700, color: "text/primary" }),
+      hbox("HistControls", { gap: 12, crossAlign: "center", sizingH: "hug" }, [
+        hbox("SearchInp", { width: 280, height: 40, gap: 8, padding: [0, 12, 0, 12], fill: "bg/surface", stroke: "border/subtle", radius: 11, sizingH: "fixed", sizingV: "fixed" }, [
+          vec("SIco", ICONS.search, { width: 15, height: 15, stroke: "text/muted" }),
+          txt("ค้นหาชื่อเมนู...", { size: 12, color: "text/muted" }),
+        ]),
+        hbox("SegTabs", { gap: 2, padding: 3, fill: "bg/surface-elevated", radius: 11, sizingH: "hug" }, [
+          hbox("SegCal", { padding: [7, 16, 7, 16], fill: "accent/primary", radius: 8, sizingH: "hug" }, [
+            txt("ปฏิทิน", { size: 12, weight: 700, color: "text/on-accent" }),
+          ]),
+          hbox("SegList", { padding: [7, 16, 7, 16], radius: 8, sizingH: "hug" }, [
+            txt("รายการ", { size: 12, weight: 600, color: "text/secondary" }),
+          ]),
+        ]),
+      ]),
+    ]),
+
+    hbox("CalSplit", { gap: 32, crossAlign: "min", sizingH: "fill", sizingV: "fill" }, [
+      // Left: Heatmap + Weekly Summary + Legend
+      vbox("CalLeft", { gap: 16, sizingH: "fill" }, [
+        hbox("MonthNav", { mainAlign: "spaceBetween", crossAlign: "center", sizingH: "fill" }, [
+          hbox("PrevM", { width: 34, height: 34, fill: "bg/surface", stroke: "border/subtle", radius: 9, mainAlign: "center", sizingH: "fixed", sizingV: "fixed" }, [
+            txt("‹", { size: 16, weight: 600, color: "text/primary" }),
+          ]),
+          txt("ธันวาคม 2026", { size: 16, weight: 700, color: "text/primary" }),
+          hbox("NextM", { width: 34, height: 34, fill: "bg/surface", stroke: "border/subtle", radius: 9, mainAlign: "center", sizingH: "fixed", sizingV: "fixed" }, [
+            txt("›", { size: 16, weight: 600, color: "text/primary" }),
+          ]),
+        ]),
+
+        hbox("DowRow", { gap: 6, sizingH: "fill" }, dow.map((d) => (
+          hbox(`Dow:${d}`, { mainAlign: "center", sizingH: "fill" }, [
+            txt(d, { size: 11, weight: 600, color: "text/muted" }),
+          ])
+        ))),
+
+        vbox("WeeksWrap", { gap: 6, sizingH: "fill" }, weeks.map((wk, wIdx) => (
+          hbox(`Wk:${wIdx}`, {
+            gap: 6,
+            padding: 5,
+            fill: wIdx === 1 ? "accent/primary-soft" : "none",
+            stroke: wIdx === 1 ? "border/accent" : undefined,
+            radius: 14,
+            sizingH: "fill",
+          }, wk.map((c) => {
+            const st = stStyle[c.s];
+            return vbox(`Cell:${c.n}`, {
+              gap: 3,
+              height: 60,
+              fill: st.bg,
+              stroke: c.sel ? "accent/primary" : st.br,
+              strokeWeight: c.sel ? 2 : 1,
+              radius: 10,
+              mainAlign: "center",
+              crossAlign: "center",
+              sizingH: "fill",
+              sizingV: "fixed",
+            }, [
+              txt(c.n, { size: 13, weight: 700, numeric: true, color: c.sel ? "text/primary" : st.fg }),
+              txt(c.k, { size: 10, weight: 600, numeric: true, color: st.fg }),
+            ]);
+          }))
+        ))),
+
+        vbox("WeekSummaryCard", { gap: 12, padding: 20, fill: "bg/surface", stroke: "border/subtle", radius: 16 }, [
+          hbox("WSHead", { mainAlign: "spaceBetween", sizingH: "fill" }, [
+            txt("สรุปสัปดาห์ 16 ธ.ค. – 22 ธ.ค.", { size: 13, weight: 700, color: "text/primary" }),
+            badge("7 วัน", { bg: "bg/surface-elevated", fg: "text/secondary", numeric: true }),
+          ]),
+          hbox("WSKpis", { gap: 24, sizingH: "fill" }, [
+            vbox("WS1", { gap: 2, sizingH: "fill" }, [
+              txt("Avg Kcal / วันจริง", { size: 11, color: "text/secondary" }),
+              txt("1,920", { size: 22, weight: 700, numeric: true, color: "text/primary" }),
+            ]),
+            vbox("WS2", { gap: 2, sizingH: "fill" }, [
+              txt("Avg Protein / วัน", { size: 11, color: "text/secondary" }),
+              txt("126 g", { size: 22, weight: 700, numeric: true, color: "accent/teal" }),
+            ]),
+            vbox("WS3", { gap: 2, sizingH: "fill" }, [
+              txt("บันทึกแล้ว", { size: 11, color: "text/secondary" }),
+              txt("4/7 วัน", { size: 22, weight: 700, numeric: true, color: "text/primary" }),
+            ]),
+            vbox("WS4", { gap: 2, sizingH: "fill" }, [
+              txt("มื้อ Buffet", { size: 11, color: "text/secondary" }),
+              txt("1 มื้อ", { size: 22, weight: 700, numeric: true, color: "accent/amber" }),
+            ]),
+          ]),
+        ]),
+
+        hbox("LegendRow", { gap: 20, padding: [10, 16, 10, 16], fill: "bg/surface", stroke: "border/subtle", radius: 12, sizingH: "fill" }, [
+          txt("● ตรงเป้า 85–110%", { size: 11, color: "accent/teal" }),
+          txt("● ต่ำกว่าเป้า", { size: 11, color: "accent/amber" }),
+          txt("● เกินเป้า", { size: 11, color: "accent/rose" }),
+          txt("● ไม่มีบันทึก", { size: 11, color: "text/muted" }),
+        ]),
+      ]),
+
+      // Right: Inline Day Preview Panel (380px)
+      vbox("InlinePreviewPanel", { gap: 16, width: 380, padding: 22, fill: "bg/surface", stroke: "border/subtle", radius: 18, sizingH: "fixed" }, [
+        hbox("PrevHead", { mainAlign: "spaceBetween", crossAlign: "min", sizingH: "fill" }, [
+          vbox("PrevTitles", { gap: 2, sizingH: "hug" }, [
+            txt("พฤ. 19 ธ.ค.", { size: 18, weight: 700, color: "text/primary" }),
+            txt("พรีวิววันที่เลือก · 4 รายการ", { size: 11, color: "text/muted" }),
+          ]),
+          badge("1,640 / 2,200", { bg: "accent/teal-soft", fg: "accent/teal", numeric: true }),
+        ]),
+        divider("PrevDiv"),
+        vbox("PrevMeals", { gap: 8, sizingH: "fill" }, previewMeals.map((pm) => (
+          hbox(`PM:${pm.t}`, { padding: [11, 12, 11, 12], fill: "bg/canvas", stroke: "border/subtle", radius: 12, mainAlign: "spaceBetween", sizingH: "fill" }, [
+            hbox(`PML:${pm.t}`, { gap: 10, sizingH: "hug" }, [
+              txt(pm.t, { size: 11, weight: 500, numeric: true, color: "text/muted" }),
+              txt(pm.name, { size: 12, weight: 600, color: "text/primary" }),
+            ]),
+            txt(pm.kcal, { size: 12, weight: 700, numeric: true, color: "text/secondary" }),
+          ])
+        ))),
+        button("ไปแก้ไขในหน้าบันทึก", { variant: "primary", height: 42 }),
+      ]),
+    ]),
+  ]);
+}
+
+function buildDesktop05HistoryList(x, y) {
+  const chips = ["ทั้งหมด", "Photo AI", "บาร์โค้ด", "ฉลาก AI", "พิมพ์ AI", "กรอกมือ", "Buffet", "ปักดาว"];
+  const rows = [
+    { time: "19 ธ.ค. · 12:20", title: "ข้าวกะเพราอกไก่ไข่ดาว", kcal: "585", p: 42, c: 58, f: 18, source: "Photo AI · EXIF", isFav: true, bp: 102, bc: 98, bf: 56 },
+    { time: "18 ธ.ค. · 19:05", title: "แซลมอนย่าง + ข้าวกล้อง", kcal: "570", p: 30, c: 50, f: 26, source: "Text AI · เวลาอัปโหลด", bp: 74, bc: 88, bf: 94 },
+    { time: "17 ธ.ค. · 13:10", title: "ชาบูบุฟเฟ่ต์ (ค่ากลาง)", kcal: "2,000", p: 90, c: 220, f: 85, source: "Manual · Buffet", isBuffet: true, bp: 60, bc: 110, bf: 86 },
+  ];
+  return desktopShellFrame("05 History — List & Filters (Desktop)", x, y, "history", [
+    hbox("HistListTop", { mainAlign: "spaceBetween", crossAlign: "center", sizingH: "fill" }, [
+      txt("ประวัติ", { size: 22, weight: 700, color: "text/primary" }),
+      hbox("HistListControls", { gap: 12, sizingH: "hug" }, [
+        hbox("SearchBox", { width: 320, height: 40, gap: 8, padding: [0, 12, 0, 12], fill: "bg/surface", stroke: "border/subtle", radius: 11, sizingH: "fixed", sizingV: "fixed" }, [
+          vec("SIco2", ICONS.search, { width: 15, height: 15, stroke: "text/muted" }),
+          txt("ค้นหาชื่อเมนู หรือวัตถุดิบ...", { size: 12, color: "text/muted" }),
+        ]),
+        hbox("SegTabs2", { gap: 2, padding: 3, fill: "bg/surface-elevated", radius: 11, sizingH: "hug" }, [
+          hbox("SegCal2", { padding: [7, 16, 7, 16], radius: 8, sizingH: "hug" }, [
+            txt("ปฏิทิน", { size: 12, weight: 600, color: "text/secondary" }),
+          ]),
+          hbox("SegList2", { padding: [7, 16, 7, 16], fill: "accent/primary", radius: 8, sizingH: "hug" }, [
+            txt("รายการ", { size: 12, weight: 700, color: "text/on-accent" }),
+          ]),
+        ]),
+      ]),
+    ]),
+
+    hbox("ChipToolbar", { gap: 8, sizingH: "fill" }, chips.map((ch, idx) => (
+      badge(ch, {
+        bg: idx === 0 ? "accent/primary" : "bg/surface",
+        fg: idx === 0 ? "text/on-accent" : "text/secondary",
+        stroke: idx === 0 ? undefined : "border/subtle",
+        size: 12,
+      })
+    ))),
+
+    vbox("ListLedger", { gap: 0, sizingH: "fill" }, [
+      divider("LTop"),
+      ...rows.map((r, idx) => desktopMealRow(r, idx === rows.length - 1)),
+    ]),
+
+    hbox("PaginationRow", { mainAlign: "center", padding: [8, 0, 0, 0], sizingH: "fill" }, [
+      hbox("LoadMoreBtn", { padding: [10, 28, 10, 28], fill: "bg/surface", stroke: "border/subtle", radius: 12, sizingH: "hug" }, [
+        txt("โหลดเพิ่มเติม (20 / 128 รายการ)", { size: 12, weight: 600, numeric: true, color: "text/primary" }),
+      ]),
+    ]),
+  ]);
+}
+
+function buildDesktop06BodyMetrics(x, y) {
+  const hist = [
+    { d: "19 ธ.ค.", w: "71.4 kg", f: "17.8%", l: "58.7 kg", note: "หลังตื่นนอน" },
+    { d: "15 ธ.ค.", w: "71.8 kg", f: "18.1%", l: "58.8 kg", note: "หลังวันบุฟเฟ่ต์" },
+    { d: "11 ธ.ค.", w: "72.0 kg", f: "18.3%", l: "58.8 kg", note: "—" },
+    { d: "07 ธ.ค.", w: "72.3 kg", f: "18.5%", l: "58.9 kg", note: "เริ่มสัปดาห์ใหม่" },
+  ];
+  return desktopShellFrame("06 Body Metrics (Desktop)", x, y, "body", [
+    hbox("BodyHead", { mainAlign: "spaceBetween", crossAlign: "center", sizingH: "fill" }, [
+      txt("สัดส่วนร่างกาย", { size: 22, weight: 700, color: "text/primary" }),
+      txt("4 รายการ", { size: 12, weight: 600, numeric: true, color: "text/secondary" }),
+    ]),
+
+    hbox("BodySplit", { gap: 36, crossAlign: "min", sizingH: "fill", sizingV: "fill" }, [
+      // Left: Summary + 4-week Chart + Hairline History Table with Note
+      vbox("BodyLeft", { gap: 18, sizingH: "fill" }, [
+        hbox("LatestSummary", { padding: 22, fill: "bg/surface", stroke: "border/subtle", radius: 18, mainAlign: "spaceBetween", sizingH: "fill" }, [
+          vbox("LS1", { gap: 4, sizingH: "hug" }, [
+            txt("น้ำหนักล่าสุด", { size: 12, color: "text/secondary" }),
+            txt("71.4 kg", { size: 30, weight: 700, numeric: true, color: "text/primary" }),
+            txt("-0.4 kg เทียบครั้งก่อน", { size: 12, weight: 600, numeric: true, color: "accent/teal" }),
+          ]),
+          vbox("LS2", { gap: 4, crossAlign: "max", sizingH: "hug" }, [
+            txt("Lean Mass (อัตโนมัติ)", { size: 12, color: "text/secondary" }),
+            txt("58.7 kg", { size: 30, weight: 700, numeric: true, color: "text/primary" }),
+            txt("Fat 17.8% · กล้าม 33.2 kg", { size: 12, numeric: true, color: "text/muted" }),
+          ]),
+        ]),
+
+        vbox("TrendChartCard", { gap: 12, padding: 22, fill: "bg/surface", stroke: "border/subtle", radius: 18 }, [
+          hbox("TrendHead", { mainAlign: "spaceBetween", sizingH: "fill" }, [
+            txt("แนวโน้มน้ำหนัก 4 สัปดาห์", { size: 14, weight: 700, color: "text/primary" }),
+            txt("72.3 → 71.4 kg", { size: 13, weight: 700, numeric: true, color: "accent/teal" }),
+          ]),
+          vec("SparkLine", "M10 48 L180 38 L350 28 L520 14", { width: 530, height: 60, stroke: "accent/teal", strokeWeight: 2.5 }),
+        ]),
+
+        vbox("BodyTable", { gap: 0, sizingH: "fill" }, [
+          txt("ประวัติการวัด", { size: 14, weight: 700, color: "text/primary" }),
+          hbox("THead", { padding: [10, 0, 10, 0], mainAlign: "spaceBetween", sizingH: "fill" }, [
+            txt("วันที่", { size: 11, weight: 600, color: "text/muted", width: 90 }),
+            txt("น้ำหนัก", { size: 11, weight: 600, color: "text/muted", width: 90 }),
+            txt("% ไขมัน", { size: 11, weight: 600, color: "text/muted", width: 80 }),
+            txt("Lean Mass", { size: 11, weight: 600, color: "text/muted", width: 90 }),
+            txt("หมายเหตุ", { size: 11, weight: 600, color: "text/muted", width: 160 }),
+          ]),
+          divider("THDiv"),
+          ...hist.flatMap((h) => [
+            hbox(`TR:${h.d}`, { padding: [12, 0, 12, 0], mainAlign: "spaceBetween", sizingH: "fill" }, [
+              txt(h.d, { size: 12, numeric: true, color: "text/secondary", width: 90 }),
+              txt(h.w, { size: 12, weight: 700, numeric: true, color: "text/primary", width: 90 }),
+              txt(h.f, { size: 12, numeric: true, color: "text/secondary", width: 80 }),
+              txt(h.l, { size: 12, weight: 600, numeric: true, color: "text/primary", width: 90 }),
+              txt(h.note, { size: 12, color: "text/muted", width: 160 }),
+            ]),
+            divider(`TRDiv:${h.d}`),
+          ]),
+        ]),
+      ]),
+
+      // Right: Sticky Log Form (360px)
+      vbox("BodyFormCard", { gap: 14, width: 360, padding: 22, fill: "bg/surface", stroke: "border/subtle", radius: 18, sizingH: "fixed" }, [
+        hbox("BFHead", { mainAlign: "spaceBetween", sizingH: "fill" }, [
+          txt("บันทึกค่าวัด", { size: 15, weight: 700, color: "text/primary" }),
+          badge("19 ธ.ค. 2026", { bg: "bg/surface-elevated", fg: "text/secondary", numeric: true }),
+        ]),
+        hbox("BFGrid", { gap: 10, sizingH: "fill" }, [
+          vbox("InW", { gap: 4, padding: 12, fill: "bg/surface-elevated", stroke: "border/accent", radius: 12, sizingH: "fill" }, [
+            txt("น้ำหนัก (kg) *", { size: 10, weight: 600, color: "text/primary" }),
+            txt("71.4", { size: 18, weight: 700, numeric: true, color: "text/primary" }),
+          ]),
+          vbox("InF", { gap: 4, padding: 12, fill: "bg/surface-elevated", stroke: "border/subtle", radius: 12, sizingH: "fill" }, [
+            txt("% ไขมัน", { size: 10, color: "text/muted" }),
+            txt("17.8", { size: 18, weight: 600, numeric: true, color: "text/primary" }),
+          ]),
+        ]),
+        vbox("InM", { gap: 4, padding: 12, fill: "bg/surface-elevated", stroke: "border/subtle", radius: 12, sizingH: "fill" }, [
+          txt("กล้ามเนื้อ (kg · ไม่บังคับ)", { size: 10, color: "text/muted" }),
+          txt("33.2", { size: 16, weight: 600, numeric: true, color: "text/primary" }),
+        ]),
+        vbox("InNote", { gap: 4, padding: 12, fill: "bg/surface-elevated", stroke: "border/subtle", radius: 12, sizingH: "fill" }, [
+          txt("หมายเหตุ (เช่น หลังวันบุฟเฟ่ต์)", { size: 12, color: "text/muted" }),
+        ]),
+        button("บันทึกสัดส่วนวันนี้", { variant: "primary", height: 44 }),
+      ]),
+    ]),
+  ]);
+}
+
+function buildDesktop07Settings(x, y) {
+  return desktopShellFrame("07 Settings (Desktop)", x, y, "settings", [
+    hbox("SetHead", { mainAlign: "spaceBetween", crossAlign: "center", sizingH: "fill" }, [
+      txt("ตั้งค่า", { size: 22, weight: 700, color: "text/primary" }),
+      badge("User · AI 2/3", { bg: "bg/surface-elevated", fg: "text/secondary", numeric: true }),
+    ]),
+
+    // Account Banner
+    hbox("AcctBanner", { mainAlign: "spaceBetween", padding: [14, 20, 14, 20], fill: "bg/surface", stroke: "border/subtle", radius: 16, sizingH: "fill" }, [
+      hbox("AcctL", { gap: 14, sizingH: "hug" }, [
+        hbox("Avatar", { width: 42, height: 42, fill: "bg/surface-elevated", stroke: "border/subtle", radius: 99, mainAlign: "center", sizingH: "fixed", sizingV: "fixed" }, [
+          txt("M", { size: 16, weight: 700, color: "text/primary" }),
+        ]),
+        vbox("AcctInfo", { gap: 2, sizingH: "hug" }, [
+          txt("user@macrolens.app", { size: 14, weight: 600, color: "text/primary" }),
+          txt("สิทธิ์ User · โควตาคีย์เซิร์ฟเวอร์ 3 ครั้ง/วัน (หรือใส่ BYOK ไม่จำกัด)", { size: 11, color: "text/muted" }),
+        ]),
+      ]),
+      hbox("SignOutBtn", { padding: [8, 16, 8, 16], fill: "bg/surface-elevated", stroke: "border/subtle", radius: 10, sizingH: "hug" }, [
+        txt("ออกจากระบบ", { size: 12, weight: 600, color: "text/secondary" }),
+      ]),
+    ]),
+
+    // 2-Column Settings Workspace
+    hbox("SetTwoCol", { gap: 32, crossAlign: "min", sizingH: "fill" }, [
+      // Left Column: Targets + Buffet + Theme
+      vbox("SetLeft", { gap: 18, sizingH: "fill" }, [
+        vbox("TargetCard", { gap: 12, padding: 20, fill: "bg/surface", stroke: "border/subtle", radius: 16 }, [
+          hbox("TH", { mainAlign: "spaceBetween", sizingH: "fill" }, [
+            txt("เป้าหมายรายวัน (4 Macro)", { size: 14, weight: 700, color: "text/primary" }),
+            txt("คำนวณเป้าเริ่มต้น", { size: 11, weight: 600, color: "text/secondary" }),
+          ]),
+          hbox("TGrid", { gap: 12, sizingH: "fill" }, [
+            vbox("TG1", { gap: 2, sizingH: "fill" }, [txt("Kcal", { size: 10, color: "text/muted" }), txt("2,200", { size: 18, weight: 700, numeric: true, color: "text/primary" })]),
+            vbox("TG2", { gap: 2, sizingH: "fill" }, [txt("โปรตีน(g)", { size: 10, color: "text/muted" }), txt("140", { size: 18, weight: 700, numeric: true, color: "accent/teal" })]),
+            vbox("TG3", { gap: 2, sizingH: "fill" }, [txt("คาร์บ(g)", { size: 10, color: "text/muted" }), txt("220", { size: 18, weight: 700, numeric: true, color: "accent/amber" })]),
+            vbox("TG4", { gap: 2, sizingH: "fill" }, [txt("ไขมัน(g)", { size: 10, color: "text/muted" }), txt("70", { size: 18, weight: 700, numeric: true, color: "accent/rose" })]),
+          ]),
+        ]),
+
+        vbox("BuffetCard", { gap: 12, padding: 20, fill: "bg/surface", stroke: "border/subtle", radius: 16 }, [
+          txt("ค่ากลางมื้อ Buffet (4 Macro)", { size: 14, weight: 700, color: "text/primary" }),
+          hbox("BGrid", { gap: 12, sizingH: "fill" }, [
+            vbox("BG1", { gap: 2, sizingH: "fill" }, [txt("Kcal", { size: 10, color: "text/muted" }), txt("2,000", { size: 18, weight: 700, numeric: true, color: "accent/amber" })]),
+            vbox("BG2", { gap: 2, sizingH: "fill" }, [txt("โปรตีน(g)", { size: 10, color: "text/muted" }), txt("90", { size: 18, weight: 700, numeric: true, color: "text/primary" })]),
+            vbox("BG3", { gap: 2, sizingH: "fill" }, [txt("คาร์บ(g)", { size: 10, color: "text/muted" }), txt("220", { size: 18, weight: 700, numeric: true, color: "text/primary" })]),
+            vbox("BG4", { gap: 2, sizingH: "fill" }, [txt("ไขมัน(g)", { size: 10, color: "text/muted" }), txt("85", { size: 18, weight: 700, numeric: true, color: "text/primary" })]),
+          ]),
+        ]),
+
+        button("บันทึกการตั้งค่าเป้าหมาย", { variant: "primary", height: 42 }),
+
+        vbox("ThemeBox", { gap: 8, sizingH: "fill" }, [
+          txt("ธีมหน้าจอ (Light / Dark Mode)", { size: 13, weight: 700, color: "text/primary" }),
+          hbox("ThemeBar", { gap: 4, padding: 4, fill: "bg/surface", stroke: "border/subtle", radius: 12, sizingH: "fill" }, [
+            hbox("T1", { padding: [8, 0, 8, 0], mainAlign: "center", sizingH: "fill" }, [txt("ตามระบบ", { size: 12, color: "text/secondary" })]),
+            hbox("T2", { padding: [8, 0, 8, 0], mainAlign: "center", sizingH: "fill" }, [txt("สว่าง", { size: 12, color: "text/secondary" })]),
+            hbox("T3", { padding: [8, 0, 8, 0], fill: "accent/primary", radius: 8, mainAlign: "center", sizingH: "fill" }, [txt("มืด", { size: 12, weight: 700, color: "text/on-accent" })]),
+          ]),
+        ]),
+      ]),
+
+      // Right Column: Multi-AI BYOK + Export
+      vbox("SetRight", { gap: 18, sizingH: "fill" }, [
+        vbox("AICard", { gap: 14, padding: 20, fill: "bg/surface", stroke: "border/subtle", radius: 16 }, [
+          hbox("AIH", { mainAlign: "spaceBetween", sizingH: "fill" }, [
+            txt("ตั้งค่า AI (Provider & Model)", { size: 14, weight: 700, color: "text/primary" }),
+            badge("Hybrid", { bg: "accent/teal-soft", fg: "accent/teal" }),
+          ]),
+          hbox("ProvTabs", { gap: 4, padding: 4, fill: "bg/surface-elevated", radius: 11, sizingH: "fill" }, [
+            hbox("P1", { padding: [8, 0, 8, 0], fill: "accent/primary", radius: 8, mainAlign: "center", sizingH: "fill" }, [txt("Gemini", { size: 12, weight: 700, color: "text/on-accent" })]),
+            hbox("P2", { padding: [8, 0, 8, 0], mainAlign: "center", sizingH: "fill" }, [txt("OpenAI", { size: 12, color: "text/secondary" })]),
+            hbox("P3", { padding: [8, 0, 8, 0], mainAlign: "center", sizingH: "fill" }, [txt("Claude", { size: 12, color: "text/secondary" })]),
+          ]),
+          hbox("ModelSel", { padding: [10, 12, 10, 12], fill: "bg/surface-elevated", stroke: "border/subtle", radius: 10, mainAlign: "spaceBetween", sizingH: "fill" }, [
+            txt("gemini-3.5-flash-lite (Default)", { size: 12, weight: 600, numeric: true, color: "text/primary" }),
+            txt("▾", { size: 12, color: "text/muted" }),
+          ]),
+          hbox("ByokInp", { padding: [10, 12, 10, 12], fill: "bg/surface-elevated", stroke: "border/subtle", radius: 10, sizingH: "fill" }, [
+            txt("วาง API Key ส่วนตัว (เข้ารหัส AES-256-GCM)", { size: 12, color: "text/muted" }),
+          ]),
+          hbox("AIBtns", { gap: 10, sizingH: "fill" }, [
+            button("ทดสอบการเชื่อมต่อ", { variant: "secondary", height: 40 }),
+            button("บันทึกการตั้งค่า AI", { variant: "primary", height: 40 }),
+          ]),
+        ]),
+
+        vbox("ExportCard", { gap: 12, padding: 20, fill: "bg/surface", stroke: "border/subtle", radius: 16 }, [
+          txt("สำรองและส่งออกข้อมูล (Export)", { size: 14, weight: 700, color: "text/primary" }),
+          hbox("ExpCsvRow", { gap: 10, sizingH: "fill" }, [
+            button("CSV อาหาร (Excel)", { variant: "secondary", height: 38 }),
+            button("CSV สัดส่วน (Excel)", { variant: "secondary", height: 38 }),
+          ]),
+          button("ดาวน์โหลด JSON สำรองข้อมูลทั้งหมด", { variant: "primary", height: 42 }),
+        ]),
+      ]),
+    ]),
+  ]);
+}
+
+// ---------------------------------------------------------------------------
 // 6. Execute Pass 1 (Build All Pages & Nodes) & Pass 2 (Components & Light Mode)
 // ---------------------------------------------------------------------------
 function runFigcraft(args) {
@@ -2144,6 +3118,8 @@ function main() {
   fs.mkdirSync(PREVIEW_DIR, { recursive: true });
   fs.mkdirSync(path.join(PREVIEW_DIR, "dark"), { recursive: true });
   fs.mkdirSync(path.join(PREVIEW_DIR, "light"), { recursive: true });
+  fs.mkdirSync(path.join(PREVIEW_DIR, "desktop", "dark"), { recursive: true });
+  fs.mkdirSync(path.join(PREVIEW_DIR, "desktop", "light"), { recursive: true });
 
   const pass1 = [];
 
@@ -2202,6 +3178,30 @@ function main() {
   pass1.push({ command: "node.create", params: buildScreen09HistoryList(colX(2), 0, "09 History — List (Light)") });
   const lightEndIdx = pass1.length;
 
+  // Page 4: Desktop Screens (Dark Mode, 1440x900)
+  pass1.push({ command: "page.add", params: { name: "04 — Desktop Screens (Dark Mode)" } });
+  pass1.push({ command: "page.setBackground", params: { color: "#050506" } });
+  const dColGap = 96;
+  const dRowGap = 112;
+  const dColX = (c) => c * (1440 + dColGap);
+  const dRowY = (r) => r * (900 + dRowGap);
+
+  pass1.push({ command: "node.create", params: buildDesktop01Login(dColX(0), dRowY(0)) });
+  pass1.push({ command: "node.create", params: buildDesktop02DailyLog(dColX(1), dRowY(0)) });
+  pass1.push({ command: "node.create", params: buildDesktop03AddAIPreviewDialog(dColX(2), dRowY(0)) });
+  pass1.push({ command: "node.create", params: buildDesktop04HistoryCalendar(dColX(0), dRowY(1)) });
+  pass1.push({ command: "node.create", params: buildDesktop05HistoryList(dColX(1), dRowY(1)) });
+  pass1.push({ command: "node.create", params: buildDesktop06BodyMetrics(dColX(2), dRowY(1)) });
+  pass1.push({ command: "node.create", params: buildDesktop07Settings(dColX(0), dRowY(2)) });
+
+  // Page 5: Desktop Light Showcase (1440x900)
+  pass1.push({ command: "page.add", params: { name: "05 — Desktop Light Showcase" } });
+  pass1.push({ command: "page.setBackground", params: { color: "#E5E5E8" } });
+  const dLightStartIdx = pass1.length;
+  pass1.push({ command: "node.create", params: buildDesktop02DailyLog(dColX(0), 0, "02 Daily Food Log (Desktop Light)") });
+  pass1.push({ command: "node.create", params: buildDesktop04HistoryCalendar(dColX(1), 0, "04 History — Calendar Split (Desktop Light)") });
+  const dLightEndIdx = pass1.length;
+
   fs.writeFileSync(TMP_PASS1, JSON.stringify(pass1, null, 2), "utf8");
   const out1 = runFigcraft(["run", "--no-system-fonts", "--out", OUT_FIGCRAFT, TMP_PASS1]);
 
@@ -2215,7 +3215,7 @@ function main() {
     stepResults.set(obj.step, obj.result);
   }
 
-  // Pass 2: Convert Design System Component frames -> Components, and set Light mode on Page 3 frames
+  // Pass 2: Convert Design System Component frames -> Components, and set Light mode on Page 3 & Page 5 frames
   const pass2 = [];
   // Component frames are the last 5 node.create calls in DS section
   for (let s = dsStartIdx + 2; s < dsEndIdx; s++) {
@@ -2226,6 +3226,10 @@ function main() {
   }
   const lightIds = [];
   for (let s = lightStartIdx; s < lightEndIdx; s++) {
+    const res = stepResults.get(s);
+    if (res?.id) lightIds.push(res.id);
+  }
+  for (let s = dLightStartIdx; s < dLightEndIdx; s++) {
     const res = stepResults.get(s);
     if (res?.id) lightIds.push(res.id);
   }
@@ -2240,12 +3244,16 @@ function main() {
   fs.unlinkSync(TMP_PASS1);
   fs.unlinkSync(TMP_PASS2);
 
-  // Render Page Overviews & Export 2x Screen PNGs
+  // Render Page Overviews & Export Screen PNGs
   runFigcraft(["render", "--no-system-fonts", "--page", "01 — Design System", "--scale", "1", "-o", path.join(PREVIEW_DIR, "overview-01-design-system.png"), OUT_FIGCRAFT]);
   runFigcraft(["render", "--no-system-fonts", "--page", "02 — App Screens (Dark Mode)", "--scale", "1", "-o", path.join(PREVIEW_DIR, "overview-02-dark-screens.png"), OUT_FIGCRAFT]);
   runFigcraft(["render", "--no-system-fonts", "--page", "03 — Light Mode Showcase", "--scale", "1", "-o", path.join(PREVIEW_DIR, "overview-03-light-showcase.png"), OUT_FIGCRAFT]);
+  runFigcraft(["render", "--no-system-fonts", "--page", "04 — Desktop Screens (Dark Mode)", "--scale", "0.5", "-o", path.join(PREVIEW_DIR, "overview-04-desktop-screens.png"), OUT_FIGCRAFT]);
+  runFigcraft(["render", "--no-system-fonts", "--page", "05 — Desktop Light Showcase", "--scale", "0.6", "-o", path.join(PREVIEW_DIR, "overview-05-desktop-light.png"), OUT_FIGCRAFT]);
   runFigcraft(["export", "--no-system-fonts", "--page", "02 — App Screens (Dark Mode)", "--scale", "2", "-o", path.join(PREVIEW_DIR, "dark"), OUT_FIGCRAFT]);
   runFigcraft(["export", "--no-system-fonts", "--page", "03 — Light Mode Showcase", "--scale", "2", "-o", path.join(PREVIEW_DIR, "light"), OUT_FIGCRAFT]);
+  runFigcraft(["export", "--no-system-fonts", "--page", "04 — Desktop Screens (Dark Mode)", "--scale", "1", "-o", path.join(PREVIEW_DIR, "desktop", "dark"), OUT_FIGCRAFT]);
+  runFigcraft(["export", "--no-system-fonts", "--page", "05 — Desktop Light Showcase", "--scale", "1", "-o", path.join(PREVIEW_DIR, "desktop", "light"), OUT_FIGCRAFT]);
 
   const infoOut = runFigcraft(["info", OUT_FIGCRAFT]);
   console.log("=== FIGCRAFT INFO ===");

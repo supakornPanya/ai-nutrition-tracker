@@ -88,13 +88,15 @@ export function AIPreviewSheet({
   const [zoomOpen, setZoomOpen] = useState(false);
 
   useEffect(() => {
-    if (!zoomOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setZoomOpen(false);
+      if (e.key === "Escape") {
+        if (zoomOpen) setZoomOpen(false);
+        else onBack();
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [zoomOpen]);
+  }, [zoomOpen, onBack]);
 
   // Fix with AI state
   const [freeFixToken, setFreeFixToken] = useState<string | null>(
@@ -416,8 +418,13 @@ export function AIPreviewSheet({
   const dateSourceMeta = getDateSourceMeta(eatenAtSource);
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-canvas">
-      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 px-4 pb-8 pt-5">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="ตรวจสอบก่อนบันทึก"
+      className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-canvas md:flex md:items-center md:justify-center md:bg-black/70 md:p-6 md:backdrop-blur-[2px]"
+    >
+      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 px-4 pb-8 pt-5 md:max-h-[90dvh] md:min-h-0 md:max-w-4xl md:overflow-y-auto md:rounded-2xl md:border md:border-border-subtle md:bg-surface md:p-6">
         {/* Borderless Header */}
         <header className="flex items-center justify-between">
           <button

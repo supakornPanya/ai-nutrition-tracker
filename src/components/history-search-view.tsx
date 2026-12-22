@@ -141,10 +141,14 @@ export function HistorySearchView({
     null
   );
 
-  // Day Preview Modal state
+  // Day Preview state (modal on mobile/tablet, inline panel on desktop)
+  const [desktopPreviewDateKey, setDesktopPreviewDateKey] =
+    useState<string>(todayKey);
   const [previewDateKey, setPreviewDateKey] = useState<string | null>(null);
   const [previewLogs, setPreviewLogs] = useState<FoodLogWithSignedUrl[]>([]);
   const [previewLoading, setPreviewLoading] = useState(false);
+
+  const activePreviewDateKey = previewDateKey ?? desktopPreviewDateKey;
 
   // Paginated list tab state
   const [logs, setLogs] = useState<FoodLogWithSignedUrl[]>([]);
@@ -233,16 +237,16 @@ export function HistorySearchView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeMonth, activeTab, todayKey]);
 
-  // Fetch compact day preview when tapping a day in the heatmap
+  // Fetch day preview for inline desktop panel & mobile modal
   useEffect(() => {
-    if (!previewDateKey) return;
+    if (activeTab !== "calendar" || !activePreviewDateKey) return;
     let cancelled = false;
     async function loadDayPreview() {
       setPreviewLoading(true);
       setPreviewLogs([]);
       try {
         const res = await fetch(
-          `/api/food-logs?date=${encodeURIComponent(previewDateKey ?? "")}`
+          `/api/food-logs?date=${encodeURIComponent(activePreviewDateKey)}`
         );
         const data = await res.json().catch(() => null);
         if (!cancelled && res.ok && data?.ok) {
@@ -258,7 +262,7 @@ export function HistorySearchView({
     return () => {
       cancelled = true;
     };
-  }, [previewDateKey]);
+  }, [activeTab, activePreviewDateKey]);
 
   function toggleSource(src: FoodSource) {
     setSelectedSources((prev) =>
@@ -376,268 +380,340 @@ export function HistorySearchView({
 
   return (
     <AppShell>
-      {/* Header */}
-      <header className="flex h-9 items-center justify-between gap-2">
-        <h1 className="text-lg font-bold text-ink-primary">ประวัติ</h1>
-        <span className="tnum text-xs font-semibold text-ink-secondary">
-          {activeTab === "calendar"
-            ? formatYearMonthThai(activeMonth, true)
-            : listLoadedOnce
-              ? `${totalCount} รายการ`
-              : "…"}
-        </span>
-      </header>
+      {/* Top Workspace Header: Title + Search + Segmented Tabs */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+        <header className="flex h-9 items-center justify-between gap-3 lg:justify-start">
+          <h1 className="text-lg font-bold text-ink-primary lg:text-[22px]">
+            ประวัติ
+          </h1>
+          <span className="tnum text-xs font-semibold text-ink-secondary">
+            {activeTab === "calendar"
+              ? formatYearMonthThai(activeMonth, true)
+              : listLoadedOnce
+                ? `${totalCount} รายการ`
+                : "…"}
+          </span>
+        </header>
 
-      {/* Top Search Bar (typing auto-switches to List tab) */}
-      <div className="flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2.5 focus-within:border-border-accent focus-within:ring-2 focus-within:ring-accent/35">
-        <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-muted" />
-        <input
-          type="text"
-          autoComplete="off"
-          aria-label="ค้นหาประวัติอาหาร"
-          value={queryText}
-          onChange={(e) => {
-            const val = e.target.value;
-            setQueryText(val);
-            if (val.trim().length > 0 && activeTab !== "list") {
-              switchTab("list");
-            }
-          }}
-          placeholder="ค้นหาชื่อเมนู, หมายเหตุ, คำอธิบาย AI…"
-          className="w-full bg-transparent text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none"
-        />
-        {queryText && (
-          <button
-            type="button"
-            onClick={() => setQueryText("")}
-            aria-label="ล้างคำค้นหา"
-            className="text-ink-muted hover:text-ink-primary"
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:gap-3">
+          {/* Search Bar (typing auto-switches to List tab) */}
+          <div className="flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2.5 focus-within:border-border-accent focus-within:ring-2 focus-within:ring-accent/35 sm:flex-1 lg:w-72 lg:flex-none lg:py-2">
+            <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-muted" />
+            <input
+              type="text"
+              autoComplete="off"
+              aria-label="ค้นหาประวัติอาหาร"
+              value={queryText}
+              onChange={(e) => {
+                const val = e.target.value;
+                setQueryText(val);
+                if (val.trim().length > 0 && activeTab !== "list") {
+                  switchTab("list");
+                }
+              }}
+              placeholder="ค้นหาชื่อเมนู, หมายเหตุ, คำอธิบาย AI…"
+              className="w-full bg-transparent text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none"
+            />
+            {queryText && (
+              <button
+                type="button"
+                onClick={() => setQueryText("")}
+                aria-label="ล้างคำค้นหา"
+                className="text-ink-muted hover:text-ink-primary"
+              >
+                <X aria-hidden="true" className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* Segmented Control: ปฏิทิน | รายการ */}
+          <div
+            role="tablist"
+            aria-label="มุมมองประวัติ"
+            className="grid grid-cols-2 gap-1 rounded-xl bg-surface-elevated p-1 sm:w-44 lg:w-44"
           >
-            <X aria-hidden="true" className="h-3.5 w-3.5" />
-          </button>
-        )}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "calendar"}
+              onClick={() => switchTab("calendar")}
+              className={`rounded-[9px] py-2 text-xs transition-colors lg:py-1.5 ${
+                activeTab === "calendar"
+                  ? "bg-accent font-bold text-on-accent"
+                  : "font-semibold text-ink-secondary hover:text-ink-primary"
+              }`}
+            >
+              ปฏิทิน
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "list"}
+              onClick={() => switchTab("list")}
+              className={`rounded-[9px] py-2 text-xs transition-colors lg:py-1.5 ${
+                activeTab === "list"
+                  ? "bg-accent font-bold text-on-accent"
+                  : "font-semibold text-ink-secondary hover:text-ink-primary"
+              }`}
+            >
+              รายการ
+            </button>
+          </div>
+        </div>
       </div>
 
-      {/* Segmented Control: ปฏิทิน | รายการ */}
-      <div
-        role="tablist"
-        aria-label="มุมมองประวัติ"
-        className="grid grid-cols-2 gap-1 rounded-xl bg-surface-elevated p-1"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "calendar"}
-          onClick={() => switchTab("calendar")}
-          className={`rounded-[9px] py-2 text-xs transition-colors ${
-            activeTab === "calendar"
-              ? "bg-accent font-bold text-on-accent"
-              : "font-semibold text-ink-secondary hover:text-ink-primary"
-          }`}
-        >
-          ปฏิทิน
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "list"}
-          onClick={() => switchTab("list")}
-          className={`rounded-[9px] py-2 text-xs transition-colors ${
-            activeTab === "list"
-              ? "bg-accent font-bold text-on-accent"
-              : "font-semibold text-ink-secondary hover:text-ink-primary"
-          }`}
-        >
-          รายการ
-        </button>
-      </div>
-
-      {/* TAB 1: CALENDAR HEATMAP & WEEKLY FOOD SUMMARY */}
+      {/* TAB 1: CALENDAR HEATMAP & WEEKLY FOOD SUMMARY (+ Inline Desktop Preview) */}
       {activeTab === "calendar" && (
-        <section className="space-y-3">
-          {calendarLoading || !calendarData ? (
-            <HistoryCalendarSkeleton />
-          ) : (
-            <>
-              {/* Month Navigation */}
-              <div className="flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => setActiveMonth((m) => shiftYearMonth(m, -1))}
-                  aria-label="เดือนก่อนหน้า"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle bg-surface text-ink-primary transition-colors hover:border-border-accent"
-                >
-                  <ChevronLeft aria-hidden="true" className="h-4 w-4" />
-                </button>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-ink-primary">
-                    {formatYearMonthThai(activeMonth)}
-                  </span>
-                  {activeMonth !== currentMonthKey && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveMonth(currentMonthKey)}
-                      className="rounded-full bg-surface-elevated px-2 py-0.5 text-[10px] font-semibold text-ink-primary hover:opacity-85"
-                    >
-                      เดือนนี้
-                    </button>
-                  )}
+        <section className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.15fr)_380px] lg:items-start lg:gap-8">
+          <div className="min-w-0 space-y-3 lg:space-y-4">
+            {calendarLoading || !calendarData ? (
+              <HistoryCalendarSkeleton />
+            ) : (
+              <>
+                {/* Month Navigation */}
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveMonth((m) => shiftYearMonth(m, -1))}
+                    aria-label="เดือนก่อนหน้า"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle bg-surface text-ink-primary transition-colors hover:border-border-accent lg:h-9 lg:w-9"
+                  >
+                    <ChevronLeft aria-hidden="true" className="h-4 w-4" />
+                  </button>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold text-ink-primary lg:text-base">
+                      {formatYearMonthThai(activeMonth)}
+                    </span>
+                    {activeMonth !== currentMonthKey && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveMonth(currentMonthKey)}
+                        className="rounded-full bg-surface-elevated px-2 py-0.5 text-[10px] font-semibold text-ink-primary hover:opacity-85"
+                      >
+                        เดือนนี้
+                      </button>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveMonth((m) => shiftYearMonth(m, 1))}
+                    aria-label="เดือนถัดไป"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle bg-surface text-ink-primary transition-colors hover:border-border-accent lg:h-9 lg:w-9"
+                  >
+                    <ChevronRight aria-hidden="true" className="h-4 w-4" />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveMonth((m) => shiftYearMonth(m, 1))}
-                  aria-label="เดือนถัดไป"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle bg-surface text-ink-primary transition-colors hover:border-border-accent"
-                >
-                  <ChevronRight aria-hidden="true" className="h-4 w-4" />
-                </button>
-              </div>
 
-              {/* Weekday Headers */}
-              <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-ink-muted">
-                {DOW_LABELS.map((lbl) => (
-                  <span key={lbl}>{lbl}</span>
-                ))}
-              </div>
+                {/* Weekday Headers */}
+                <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-ink-muted lg:gap-1.5 lg:text-[11px]">
+                  {DOW_LABELS.map((lbl) => (
+                    <span key={lbl}>{lbl}</span>
+                  ))}
+                </div>
 
-              {/* Heatmap Grid grouped by selectable week rows */}
-              <div className="space-y-1">
-                {calendarData.weeks.map((week, weekIdx) => {
-                  const weekDays = calendarData.days.slice(
-                    weekIdx * 7,
-                    weekIdx * 7 + 7
-                  );
-                  const isWeekActive = week.weekStart === selectedWeek?.weekStart;
-                  return (
-                    <div
-                      key={week.weekStart}
-                      className={`grid grid-cols-7 gap-1 rounded-xl p-1 transition-colors ${
-                        isWeekActive
-                          ? "border border-border-accent bg-accent-soft"
-                          : "border border-transparent"
-                      }`}
-                    >
-                      {weekDays.map((cell) => {
-                        const compact = formatCompactKcal(cell.kcal);
-                        return (
-                          <button
-                            key={cell.dateKey}
-                            type="button"
-                            aria-label={`วันที่ ${cell.dayNum} ${compact ? `${compact} kcal` : "ยังไม่มีบันทึก"}`}
-                            onClick={() => {
-                              setSelectedWeekStart(week.weekStart);
-                              setPreviewDateKey(cell.dateKey);
-                            }}
-                            className={`flex h-11 flex-col items-center justify-center gap-0.5 rounded-[9px] border transition-colors ${getStatusCellClass(
-                              cell.status
-                            )} ${cell.inCurrentMonth ? "" : "opacity-35"} ${
-                              cell.isToday
-                                ? "ring-2 ring-accent ring-offset-1 ring-offset-canvas"
-                                : ""
-                            }`}
-                          >
-                            <span
-                              className={`tnum text-[11px] leading-none ${
-                                cell.isToday
-                                  ? "font-bold text-ink-primary"
-                                  : "font-semibold"
+                {/* Heatmap Grid grouped by selectable week rows */}
+                <div className="space-y-1 lg:space-y-1.5">
+                  {calendarData.weeks.map((week, weekIdx) => {
+                    const weekDays = calendarData.days.slice(
+                      weekIdx * 7,
+                      weekIdx * 7 + 7
+                    );
+                    const isWeekActive = week.weekStart === selectedWeek?.weekStart;
+                    return (
+                      <div
+                        key={week.weekStart}
+                        className={`grid grid-cols-7 gap-1 rounded-xl p-1 transition-colors lg:gap-1.5 lg:p-1.5 ${
+                          isWeekActive
+                            ? "border border-border-accent bg-accent-soft"
+                            : "border border-transparent"
+                        }`}
+                      >
+                        {weekDays.map((cell) => {
+                          const compact = formatCompactKcal(cell.kcal);
+                          const isSelectedDesktop =
+                            cell.dateKey === activePreviewDateKey;
+                          return (
+                            <button
+                              key={cell.dateKey}
+                              type="button"
+                              aria-label={`วันที่ ${cell.dayNum} ${compact ? `${compact} kcal` : "ยังไม่มีบันทึก"}`}
+                              onClick={() => {
+                                setSelectedWeekStart(week.weekStart);
+                                setDesktopPreviewDateKey(cell.dateKey);
+                                setPreviewDateKey(cell.dateKey);
+                              }}
+                              className={`flex h-11 flex-col items-center justify-center gap-0.5 rounded-[9px] border transition-colors lg:h-14 lg:rounded-[10px] ${getStatusCellClass(
+                                cell.status
+                              )} ${cell.inCurrentMonth ? "" : "opacity-35"} ${
+                                isSelectedDesktop
+                                  ? "ring-2 ring-accent ring-offset-1 ring-offset-canvas"
+                                  : cell.isToday
+                                    ? "ring-1 ring-accent/70 ring-offset-1 ring-offset-canvas"
+                                    : ""
                               }`}
                             >
-                              {cell.dayNum}
-                            </span>
-                            <span className="tnum text-[8px] font-semibold leading-none">
-                              {compact || "—"}
-                            </span>
-                          </button>
-                        );
-                      })}
+                              <span
+                                className={`tnum text-[11px] leading-none lg:text-xs ${
+                                  cell.isToday || isSelectedDesktop
+                                    ? "font-bold text-ink-primary"
+                                    : "font-semibold"
+                                }`}
+                              >
+                                {cell.dayNum}
+                              </span>
+                              <span className="tnum text-[8px] font-semibold leading-none lg:text-[10px]">
+                                {compact || "—"}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Selected Week Summary Card (food-only KPIs) */}
+                {selectedWeek && (
+                  <section className="space-y-3 rounded-2xl border border-border-subtle bg-surface p-4 lg:p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-xs font-bold text-ink-primary lg:text-[13px]">
+                        สรุปสัปดาห์ {formatThaiShortDate(selectedWeek.weekStart)} –{" "}
+                        {formatThaiShortDate(selectedWeek.weekEnd)}
+                      </h2>
+                      <span className="tnum rounded-full bg-surface-elevated px-2 py-0.5 text-[10px] font-semibold text-ink-secondary">
+                        7 วัน
+                      </span>
                     </div>
-                  );
-                })}
+
+                    <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
+                      <div>
+                        <p className="text-[10px] text-ink-secondary">
+                          Avg Kcal / วันจริง
+                        </p>
+                        <p className="tnum text-xl font-bold text-ink-primary">
+                          {selectedWeek.avgKcalPerLoggedDay !== null
+                            ? selectedWeek.avgKcalPerLoggedDay.toLocaleString(
+                                "en-US"
+                              )
+                            : "—"}
+                        </p>
+                        <p className="tnum text-[10px] text-ink-muted">
+                          หาร {selectedWeek.loggedDays} วัน
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-ink-secondary">
+                          Avg Protein / วัน
+                        </p>
+                        <p className="tnum text-xl font-bold text-teal">
+                          {selectedWeek.avgProteinPerLoggedDay !== null
+                            ? `${selectedWeek.avgProteinPerLoggedDay} g`
+                            : "—"}
+                        </p>
+                        <p className="tnum text-[10px] text-ink-muted">
+                          เป้า {calendarData.targetProtein} g
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-ink-secondary">บันทึกแล้ว</p>
+                        <p className="tnum text-xl font-bold text-ink-primary">
+                          {selectedWeek.loggedDays}/7 วัน
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-ink-secondary">มื้อ Buffet</p>
+                        <p className="tnum text-xl font-bold text-amber">
+                          {selectedWeek.buffetCount} มื้อ
+                        </p>
+                      </div>
+                    </div>
+                  </section>
+                )}
+
+                {/* Legend */}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2 text-[10px] text-ink-secondary lg:px-4 lg:py-2.5 lg:text-[11px]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-teal" />
+                    <span>ตรงเป้า 85–110%</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-amber" />
+                    <span>ต่ำกว่าเป้า</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-rose" />
+                    <span>เกินเป้า</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-border-subtle" />
+                    <span>ว่าง</span>
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Desktop Inline Day Preview Panel */}
+          <aside className="hidden space-y-4 rounded-2xl border border-border-subtle bg-surface p-5 lg:sticky lg:top-8 lg:block">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-bold text-ink-primary">
+                  {formatThaiShortDate(activePreviewDateKey)}
+                </h2>
+                <p className="text-[11px] text-ink-muted">
+                  พรีวิววันที่เลือก
+                  {!previewLoading && ` · ${previewLogs.length} รายการ`}
+                </p>
               </div>
-
-              {/* Selected Week Summary Card (food-only KPIs) */}
-              {selectedWeek && (
-                <section className="space-y-3 rounded-2xl border border-border-subtle bg-surface p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-xs font-bold text-ink-primary">
-                      สรุปสัปดาห์ {formatThaiShortDate(selectedWeek.weekStart)} –{" "}
-                      {formatThaiShortDate(selectedWeek.weekEnd)}
-                    </h2>
-                    <span className="tnum rounded-full bg-surface-elevated px-2 py-0.5 text-[10px] font-semibold text-ink-secondary">
-                      7 วัน
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3.5">
-                    <div>
-                      <p className="text-[10px] text-ink-secondary">
-                        Avg Kcal / วันจริง
-                      </p>
-                      <p className="tnum text-xl font-bold text-ink-primary">
-                        {selectedWeek.avgKcalPerLoggedDay !== null
-                          ? selectedWeek.avgKcalPerLoggedDay.toLocaleString(
-                              "en-US"
-                            )
-                          : "—"}
-                      </p>
-                      <p className="tnum text-[10px] text-ink-muted">
-                        หาร {selectedWeek.loggedDays} วันที่บันทึก
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] text-ink-secondary">
-                        Avg Protein / วัน
-                      </p>
-                      <p className="tnum text-xl font-bold text-teal">
-                        {selectedWeek.avgProteinPerLoggedDay !== null
-                          ? `${selectedWeek.avgProteinPerLoggedDay} g`
-                          : "—"}
-                      </p>
-                      <p className="tnum text-[10px] text-ink-muted">
-                        เป้า {calendarData.targetProtein} g/วัน
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3.5 border-t border-border-subtle pt-3">
-                    <div>
-                      <p className="text-[10px] text-ink-secondary">บันทึกแล้ว</p>
-                      <p className="tnum text-base font-bold text-ink-primary">
-                        {selectedWeek.loggedDays}/7 วัน
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] text-ink-secondary">มื้อ Buffet</p>
-                      <p className="tnum text-base font-bold text-amber">
-                        {selectedWeek.buffetCount} มื้อ
-                      </p>
-                    </div>
-                  </div>
-                </section>
+              {!previewLoading && calendarData && (
+                <span className="tnum shrink-0 rounded-full bg-teal-soft px-2.5 py-0.5 text-[11px] font-semibold text-teal">
+                  {previewTotalKcal.toLocaleString("en-US")} /{" "}
+                  {calendarData.targetKcal.toLocaleString("en-US")}
+                </span>
               )}
+            </div>
 
-              {/* Legend */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2 text-[10px] text-ink-secondary">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-teal" />
-                  <span>ตรงเป้า 85–110%</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-amber" />
-                  <span>ต่ำกว่าเป้า</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-rose" />
-                  <span>เกินเป้า</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-border-subtle" />
-                  <span>ว่าง</span>
-                </span>
-              </div>
-            </>
-          )}
+            <div className="border-t border-border-subtle pt-3">
+              {previewLoading ? (
+                <MealListSkeleton count={3} />
+              ) : previewLogs.length === 0 ? (
+                <p className="rounded-xl border border-border-subtle bg-canvas px-4 py-8 text-center text-xs text-ink-muted">
+                  ยังไม่มีรายการอาหารในวันนี้
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {previewLogs.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setSelectedLog(item)}
+                      className="flex w-full items-center justify-between gap-3 rounded-xl border border-border-subtle bg-canvas px-3 py-2.5 text-left transition-colors hover:border-border-accent"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="tnum shrink-0 text-[11px] font-medium text-ink-muted">
+                          {formatBkkTime(item.eaten_at)}
+                        </span>
+                        <span className="truncate text-xs font-semibold text-ink-primary">
+                          {item.menu_name}
+                        </span>
+                      </div>
+                      <span className="tnum shrink-0 text-xs font-bold text-ink-secondary">
+                        {item.kcal} kcal
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <Link
+              href={`/?date=${activePreviewDateKey}`}
+              className="flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-accent text-xs font-semibold text-on-accent transition-opacity hover:opacity-90"
+            >
+              <span>ไปแก้ไขในหน้าบันทึก</span>
+              <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+            </Link>
+          </aside>
         </section>
       )}
 
@@ -814,7 +890,7 @@ export function HistorySearchView({
                       </p>
                     </button>
 
-                    <div className="flex shrink-0 flex-col items-end gap-1.5">
+                    <div className="flex shrink-0 flex-col items-end gap-1.5 md:flex-row md:items-center md:gap-2">
                       <button
                         type="button"
                         onClick={() => handleRepeatToday(log)}
@@ -827,7 +903,7 @@ export function HistorySearchView({
                         type="button"
                         onClick={() => setShareLog(log)}
                         aria-label="แชร์เมนูนี้"
-                        className="p-1 text-ink-muted hover:text-ink-primary"
+                        className="p-1 text-ink-muted hover:text-ink-primary md:rounded-lg md:border md:border-border-subtle md:bg-surface md:p-2"
                       >
                         <Share2 aria-hidden="true" className="h-3.5 w-3.5" />
                       </button>
@@ -855,18 +931,18 @@ export function HistorySearchView({
         </section>
       )}
 
-      {/* Day Preview Modal (from Calendar Heatmap) */}
+      {/* Day Preview Modal (Mobile/Tablet only — Desktop uses Inline Preview Panel) */}
       {previewDateKey && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="พรีวิวรายการอาหาร"
           onClick={() => setPreviewDateKey(null)}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 backdrop-blur-[2px] md:items-center md:p-6 lg:hidden"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[85dvh] w-full max-w-md space-y-3 overflow-y-auto overscroll-contain rounded-t-[24px] border-t border-border-subtle bg-surface px-4 pb-8 pt-4"
+            className="max-h-[85dvh] w-full max-w-md space-y-3 overflow-y-auto overscroll-contain rounded-t-[24px] border-t border-border-subtle bg-surface px-4 pb-8 pt-4 md:rounded-2xl md:border md:p-5"
           >
             <div className="flex items-start justify-between gap-2">
               <div>

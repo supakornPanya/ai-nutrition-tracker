@@ -37,9 +37,9 @@ export function BottomNav({ onAddClick }: BottomNavProps) {
   return (
     <nav
       aria-label="เมนูหลัก"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle bg-surface/95 backdrop-blur-md"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle bg-surface/95 backdrop-blur-md lg:hidden"
     >
-      <div className="mx-auto flex max-w-md items-center justify-between px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
+      <div className="mx-auto flex max-w-md items-center justify-between px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 md:max-w-2xl">
         {navItem("/", "บันทึก", Utensils, pathname === "/")}
         {navItem(
           "/history",

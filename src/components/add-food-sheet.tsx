@@ -224,6 +224,8 @@ export function AddFoodSheet({
     return `${defaultDateKey}T${nowLocal.slice(11, 16)}`;
   });
 
+  const [isDraggingOver, setIsDraggingOver] = useState(false);
+
   // Quick Add multiplier
   const [quickMult, setQuickMult] = useState<number>(1);
 
@@ -235,6 +237,30 @@ export function AddFoodSheet({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose, previewState]);
+
+  // Desktop Clipboard Paste (Ctrl+V) support for images
+  useEffect(() => {
+    if (previewState) return;
+    const onPaste = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of Array.from(items)) {
+        if (item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            if (tab !== "photo" && !(tab === "barcode" && barcodeSubMode === "label")) {
+              setTab("photo");
+            }
+            void handleFileSelect(file);
+            return;
+          }
+        }
+      }
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [previewState, tab, barcodeSubMode]);
 
   async function handleFileSelect(file: File | undefined) {
     if (!file) return;
@@ -519,11 +545,17 @@ export function AddFoodSheet({
       role="dialog"
       aria-modal="true"
       aria-label="บันทึกมื้ออาหาร"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-[2px]"
+      onClick={() => {
+        if (!busy) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-[2px] md:items-center md:p-6"
     >
-      <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-[24px] border-t border-border-subtle bg-surface px-4 pb-8 pt-3">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-[24px] border-t border-border-subtle bg-surface px-4 pb-8 pt-3 md:max-h-[88dvh] md:max-w-2xl md:rounded-2xl md:border md:p-6"
+      >
         {/* Handle */}
-        <div className="mb-3 flex justify-center">
+        <div className="mb-3 flex justify-center md:hidden">
           <div className="h-1 w-10 rounded-full bg-border-subtle" />
         </div>
 
@@ -755,7 +787,24 @@ export function AddFoodSheet({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="flex w-full flex-col items-center justify-center gap-2 rounded-[14px] border border-border-subtle bg-canvas p-3 text-center transition-colors hover:border-border-accent"
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDraggingOver(true);
+              }}
+              onDragLeave={() => setIsDraggingOver(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setIsDraggingOver(false);
+                const dropped = e.dataTransfer?.files?.[0];
+                if (dropped && dropped.type.startsWith("image/")) {
+                  void handleFileSelect(dropped);
+                }
+              }}
+              className={`flex w-full flex-col items-center justify-center gap-2 rounded-[14px] border p-3 text-center transition-colors ${
+                isDraggingOver
+                  ? "border-accent bg-accent-soft/60"
+                  : "border-border-subtle bg-canvas hover:border-border-accent"
+              }`}
             >
               {compressed ? (
                 <div className="w-full space-y-2 text-left">
@@ -809,6 +858,13 @@ export function AddFoodSheet({
                   </p>
                   <p className="text-[11px] text-ink-muted">
                     อ่านเวลา EXIF อัตโนมัติ • ย่อภาพ WebP ≤ 768px
+                  </p>
+                  <p className="hidden text-[11px] font-medium text-ink-secondary md:block">
+                    ลากรูปมาวาง หรือกด{" "}
+                    <kbd className="tnum rounded border border-border-subtle bg-surface-elevated px-1.5 py-0.5 text-[10px] font-bold text-ink-primary">
+                      Ctrl + V
+                    </kbd>{" "}
+                    จากคลิปบอร์ดได้ทันที
                   </p>
                 </div>
               )}
