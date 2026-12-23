@@ -416,17 +416,453 @@ export function AIPreviewSheet({
   }
 
   const dateSourceMeta = getDateSourceMeta(eatenAtSource);
+  const hasImage = Boolean(encodedImageSrc && compressedImage);
+
+  const imageBanner =
+    encodedImageSrc && compressedImage ? (
+      <button
+        type="button"
+        onClick={() => setZoomOpen(true)}
+        className="group relative block w-full shrink-0 overflow-hidden rounded-[18px] border border-border-subtle bg-surface-elevated"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={encodedImageSrc}
+          alt={draft.menu_name}
+          className="block h-48 w-full object-cover transition-transform group-hover:scale-[1.01] lg:h-60"
+        />
+        <span className="tnum absolute bottom-2.5 left-2.5 rounded-full bg-black/70 px-2.5 py-1 text-[10px] font-semibold text-white">
+          {compressedImage.width}×{compressedImage.height} ·{" "}
+          {compressedImage.ext.toUpperCase()} ·{" "}
+          {Math.round(compressedImage.blob.size / 1024)} KB
+        </span>
+        <span className="absolute bottom-2.5 right-2.5 flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-[10px] font-semibold text-white">
+          <Expand className="h-3 w-3" />
+          <span>ขยายรูป</span>
+        </span>
+      </button>
+    ) : null;
+
+  const aiExplanationCard =
+    !useBuffetPreset && draft.ai_explanation ? (
+      <section className="space-y-1.5 rounded-[14px] border border-border-subtle bg-surface p-3.5 md:bg-canvas">
+        <div className="flex items-center gap-1.5 text-xs font-bold text-ink-primary">
+          <Sparkles className="h-3.5 w-3.5 text-teal" />
+          <span>AI อธิบายสิ่งที่เห็น</span>
+        </div>
+        <p className="text-xs leading-relaxed text-ink-secondary">
+          {draft.ai_explanation}
+        </p>
+      </section>
+    ) : null;
+
+  const heroDishCard = (
+    <section className="space-y-3 rounded-[18px] border border-border-subtle bg-surface p-4 md:bg-canvas">
+      <div className="flex items-baseline justify-between gap-3">
+        <input
+          type="text"
+          value={draft.menu_name}
+          onChange={(e) =>
+            setDraft((prev) => ({ ...prev, menu_name: e.target.value }))
+          }
+          aria-label="ชื่อเมนู"
+          className="w-full bg-transparent text-base font-bold text-ink-primary outline-none focus:underline"
+        />
+        <div className="flex shrink-0 items-baseline gap-1">
+          <input
+            type="number"
+            min={0}
+            value={draft.kcal}
+            onChange={(e) =>
+              setDraft((prev) => ({
+                ...prev,
+                kcal: Math.max(0, Number(e.target.value) || 0),
+              }))
+            }
+            aria-label="แคลอรี่"
+            className="tnum w-16 bg-transparent text-right text-xl font-bold text-ink-primary outline-none"
+          />
+          <span className="text-xs text-ink-muted">kcal</span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 text-xs font-semibold">
+        <label className="flex items-center gap-1 text-teal">
+          <span>โปรตีน</span>
+          <input
+            type="number"
+            step="0.5"
+            min={0}
+            value={draft.protein_g}
+            onChange={(e) =>
+              setDraft((prev) => ({
+                ...prev,
+                protein_g: Math.max(0, Number(e.target.value) || 0),
+              }))
+            }
+            className="tnum w-12 rounded bg-surface-elevated px-1.5 py-0.5 text-right text-ink-primary outline-none"
+          />
+          <span className="text-ink-muted">g</span>
+        </label>
+        <label className="flex items-center gap-1 text-amber">
+          <span>คาร์บ</span>
+          <input
+            type="number"
+            step="0.5"
+            min={0}
+            value={draft.carb_g}
+            onChange={(e) =>
+              setDraft((prev) => ({
+                ...prev,
+                carb_g: Math.max(0, Number(e.target.value) || 0),
+              }))
+            }
+            className="tnum w-12 rounded bg-surface-elevated px-1.5 py-0.5 text-right text-ink-primary outline-none"
+          />
+          <span className="text-ink-muted">g</span>
+        </label>
+        <label className="flex items-center gap-1 text-rose">
+          <span>ไขมัน</span>
+          <input
+            type="number"
+            step="0.5"
+            min={0}
+            value={draft.fat_g}
+            onChange={(e) =>
+              setDraft((prev) => ({
+                ...prev,
+                fat_g: Math.max(0, Number(e.target.value) || 0),
+              }))
+            }
+            className="tnum w-12 rounded bg-surface-elevated px-1.5 py-0.5 text-right text-ink-primary outline-none"
+          />
+          <span className="text-ink-muted">g</span>
+        </label>
+      </div>
+
+      {/* Multiplier Chips */}
+      <div className="grid grid-cols-3 gap-1.5 pt-1">
+        {MULTIPLIERS.map((m) => {
+          const active = multiplier === m.value;
+          return (
+            <button
+              key={m.value}
+              type="button"
+              onClick={() => handleMultiplier(m.value)}
+              className={`tnum h-9 rounded-[10px] text-xs transition-colors ${
+                active
+                  ? "bg-accent font-bold text-on-accent"
+                  : "bg-surface-elevated font-semibold text-ink-secondary hover:text-ink-primary"
+              }`}
+            >
+              {m.label}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+
+  const fixWithAiCard = !useBuffetPreset ? (
+    <section className="space-y-2 rounded-[14px] border border-border-accent bg-surface p-3.5 md:bg-canvas">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-bold text-ink-primary">
+          แก้ไขผลวิเคราะห์ด้วย AI
+        </span>
+        {freeFixToken ? (
+          <span className="rounded-full bg-teal-soft px-2 py-0.5 text-[10px] font-semibold text-teal">
+            ฟรี 1 ครั้ง
+          </span>
+        ) : (
+          <span className="rounded-full bg-surface-elevated px-2 py-0.5 text-[10px] font-semibold text-ink-muted">
+            ใช้โควตา AI
+          </span>
+        )}
+      </div>
+      <div className="flex gap-2">
+        <input
+          type="text"
+          value={fixInstruction}
+          onChange={(e) => setFixInstruction(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              void handleFixWithAi();
+            }
+          }}
+          placeholder="เช่น ข้าวครึ่งจาน ไม่กินหนังไก่ เพิ่มไข่ต้ม 1 ฟอง"
+          className="h-9 min-w-0 flex-1 rounded-[10px] border border-border-subtle bg-surface-elevated px-3 text-xs text-ink-primary placeholder:text-ink-muted outline-none focus:border-border-accent"
+        />
+        <button
+          type="button"
+          disabled={fixing || !fixInstruction.trim()}
+          onClick={handleFixWithAi}
+          className="h-9 shrink-0 rounded-[10px] bg-accent px-3 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:opacity-45"
+        >
+          {fixing ? "กำลังแก้..." : "ให้ AI แก้"}
+        </button>
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        {fixFeedback ? (
+          <p role="status" aria-live="polite" className="text-[11px] text-ink-secondary">
+            {fixFeedback}
+          </p>
+        ) : (
+          <span />
+        )}
+        {previousDraft && (
+          <button
+            type="button"
+            onClick={handleUndoFix}
+            className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-ink-secondary hover:text-ink-primary"
+          >
+            <RotateCcw className="h-3 w-3" />
+            <span>ย้อนกลับ</span>
+          </button>
+        )}
+      </div>
+    </section>
+  ) : null;
+
+  const ingredientEditorSection = (
+    <section className="pt-1">
+      <div className="mb-2 flex items-center justify-between">
+        <div>
+          <h2 className="text-sm font-bold text-ink-primary">
+            แยกส่วนประกอบ (Auto-Sum)
+          </h2>
+          <p className="text-[10px] text-ink-muted">
+            แก้ชื่อ/แคลอรี่ หรือเพิ่มวัตถุดิบใหม่ — ยอดรวมด้านบนจะคำนวณให้อัตโนมัติ
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setEditingIndex(null);
+            setEditRowValues(null);
+            setAddingIngredient((v) => !v);
+          }}
+          className="flex shrink-0 items-center gap-1 rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-[11px] font-semibold text-ink-primary hover:border-border-accent"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          <span>เพิ่มวัตถุดิบ</span>
+        </button>
+      </div>
+
+      {lastBreakdownChange && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-teal/40 bg-teal-soft/50 px-3 py-2 text-[11px]"
+        >
+          <span className="tnum font-semibold text-teal">
+            {lastBreakdownChange.message}
+          </span>
+          <button
+            type="button"
+            onClick={handleUndoBreakdownChange}
+            className="flex shrink-0 items-center gap-1 font-bold text-ink-primary hover:underline"
+          >
+            <RotateCcw className="h-3 w-3" />
+            <span>ย้อนกลับ</span>
+          </button>
+        </div>
+      )}
+
+      {addingIngredient && (
+        <IngredientFormCard
+          mode="add"
+          values={newIngredient}
+          onChange={setNewIngredient}
+          liveSummary={computeLiveSummary([
+            ...draft.breakdown,
+            toBreakdownItem(newIngredient),
+          ])}
+          onCancel={() => setAddingIngredient(false)}
+          onSubmit={handleAddIngredient}
+        />
+      )}
+
+      {draft.breakdown.length > 0 && (
+        <div className="divide-y divide-border-subtle border-y border-border-subtle">
+          {draft.breakdown.map((b, i) =>
+            editingIndex === i && editRowValues ? (
+              <div key={`edit-${i}`} className="py-2">
+                <IngredientFormCard
+                  mode="edit"
+                  originalName={b.item}
+                  values={editRowValues}
+                  onChange={setEditRowValues}
+                  liveSummary={computeLiveSummary(
+                    draft.breakdown.map((row, idx) =>
+                      idx === i ? toBreakdownItem(editRowValues) : row
+                    )
+                  )}
+                  onCancel={() => {
+                    setEditingIndex(null);
+                    setEditRowValues(null);
+                  }}
+                  onSubmit={saveEditRow}
+                />
+              </div>
+            ) : (
+              <div
+                key={`${b.item}-${i}`}
+                className="flex items-center justify-between gap-2 py-2.5"
+              >
+                <button
+                  type="button"
+                  onClick={() => startEditRow(i)}
+                  className="min-w-0 flex-1 text-left"
+                >
+                  <div className="flex items-center gap-1.5">
+                    <span className="truncate text-[13px] font-semibold text-ink-primary">
+                      {b.item}
+                    </span>
+                    {rowStatuses[i] === "added" && (
+                      <span className="shrink-0 rounded-full bg-teal-soft px-2 py-0.5 text-[9px] font-semibold text-teal">
+                        เพิ่มใหม่
+                      </span>
+                    )}
+                    {rowStatuses[i] === "edited" && (
+                      <span className="shrink-0 rounded-full bg-amber-soft px-2 py-0.5 text-[9px] font-semibold text-amber">
+                        แก้ไขแล้ว
+                      </span>
+                    )}
+                  </div>
+                  <p className="tnum text-[11px] text-ink-muted">
+                    {b.portion} · P{b.protein_g} · C{b.carb_g} · F{b.fat_g}
+                  </p>
+                </button>
+                <span className="tnum shrink-0 text-[13px] font-bold text-ink-primary">
+                  {b.kcal} kcal
+                </span>
+                <button
+                  type="button"
+                  onClick={() => startEditRow(i)}
+                  aria-label="แก้ไขวัตถุดิบ"
+                  className="p-1 text-ink-muted hover:text-ink-primary"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => deleteBreakdownRow(i)}
+                  aria-label="ลบวัตถุดิบ"
+                  className="p-1 text-ink-muted hover:text-rose"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )
+          )}
+        </div>
+      )}
+    </section>
+  );
+
+  const timeAndMetaCard = (
+    <section className="space-y-3 rounded-[14px] border border-border-subtle bg-surface p-3.5 md:bg-canvas">
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold text-ink-secondary">
+            วัน-เวลาที่กิน
+          </span>
+          <span
+            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${dateSourceMeta.badgeClass}`}
+          >
+            {dateSourceMeta.label}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <input
+            type="datetime-local"
+            value={eatenLocal}
+            onChange={(e) => {
+              setEatenLocal(e.target.value);
+              setEatenAtSource("manual");
+            }}
+            className="tnum min-w-0 flex-1 rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-xs font-semibold text-ink-primary outline-none"
+          />
+          <button
+            type="button"
+            onClick={() => handleToggleBuffetPreset(!useBuffetPreset)}
+            className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+              useBuffetPreset
+                ? "bg-amber-soft text-amber"
+                : "bg-surface-elevated text-ink-secondary"
+            }`}
+          >
+            {useBuffetPreset ? "Buffet Preset ✓" : "สลับเป็น Buffet"}
+          </button>
+        </div>
+        <p className="text-[10px] text-ink-muted">
+          {dateSourceMeta.description}
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          {fromExif && eatenAtSource !== "image_exif" && (
+            <button
+              type="button"
+              onClick={handleRestoreExifTime}
+              className="rounded-full border border-border-subtle bg-surface-elevated px-2.5 py-1 text-[10px] font-semibold text-ink-primary hover:border-border-accent"
+            >
+              ใช้เวลาจากรูป (EXIF)
+            </button>
+          )}
+          {selectedDateKey && selectedDateIso && fromExif && (
+            <button
+              type="button"
+              onClick={() => {
+                setEatenLocal(toBkkDatetimeLocalValue(selectedDateIso));
+                setEatenAtSource("manual");
+              }}
+              className="rounded-full border border-amber/50 bg-amber-soft px-2.5 py-1 text-[10px] font-semibold text-amber hover:opacity-90"
+            >
+              ใช้วันที่เลือก ({formatThaiShortDate(selectedDateKey)})
+            </button>
+          )}
+          {eatenAtSource !== "upload_now" && (
+            <button
+              type="button"
+              onClick={handleUseNowTime}
+              className="rounded-full border border-border-subtle bg-surface-elevated px-2.5 py-1 text-[10px] font-semibold text-ink-secondary hover:text-ink-primary"
+            >
+              ใช้เวลาปัจจุบัน
+            </button>
+          )}
+        </div>
+      </div>
+
+      <label className="flex cursor-pointer items-center justify-between border-t border-border-subtle pt-2.5 text-xs">
+        <span className="text-ink-secondary">
+          ปักดาวเป็นเมนูกินบ่อย (Quick Add)
+        </span>
+        <input
+          type="checkbox"
+          checked={isFavorite}
+          onChange={(e) => setIsFavorite(e.target.checked)}
+          className="h-4 w-4 accent-[var(--accent-primary)]"
+        />
+      </label>
+    </section>
+  );
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="ตรวจสอบก่อนบันทึก"
+      onClick={onBack}
       className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-canvas md:flex md:items-center md:justify-center md:bg-black/70 md:p-6 md:backdrop-blur-[2px]"
     >
-      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 px-4 pb-8 pt-5 md:max-h-[90dvh] md:min-h-0 md:max-w-4xl md:overflow-y-auto md:rounded-2xl md:border md:border-border-subtle md:bg-surface md:p-6">
-        {/* Borderless Header */}
-        <header className="flex items-center justify-between">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className={`mx-auto flex min-h-dvh w-full max-w-md flex-col bg-canvas md:max-h-[90dvh] md:min-h-0 md:overflow-hidden md:rounded-2xl md:border md:border-border-subtle md:bg-surface ${
+          hasImage ? "md:max-w-4xl" : "md:max-w-2xl"
+        }`}
+      >
+        {/* Fixed Header */}
+        <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border-subtle/70 px-4 py-4 md:px-6">
           <button
             type="button"
             onClick={onBack}
@@ -435,457 +871,69 @@ export function AIPreviewSheet({
             <ChevronLeft className="h-5 w-5" />
             <span>ตรวจสอบก่อนบันทึก</span>
           </button>
-          <span
-            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${dateSourceMeta.badgeClass}`}
-          >
-            {dateSourceMeta.shortLabel}
-          </span>
-        </header>
-
-        {/* Encoded Food Image Banner */}
-        {encodedImageSrc && compressedImage && (
-          <button
-            type="button"
-            onClick={() => setZoomOpen(true)}
-            className="group relative overflow-hidden rounded-[18px] border border-border-subtle bg-surface"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={encodedImageSrc}
-              alt={draft.menu_name}
-              className="h-44 w-full object-cover transition-transform group-hover:scale-[1.01]"
-            />
-            <span className="tnum absolute bottom-2.5 left-2.5 rounded-full bg-black/70 px-2.5 py-1 text-[10px] font-semibold text-white">
-              {compressedImage.width}×{compressedImage.height} ·{" "}
-              {compressedImage.ext.toUpperCase()} ·{" "}
-              {Math.round(compressedImage.blob.size / 1024)} KB
+          <div className="flex items-center gap-2">
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${dateSourceMeta.badgeClass}`}
+            >
+              {dateSourceMeta.shortLabel}
             </span>
-            <span className="absolute bottom-2.5 right-2.5 flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-[10px] font-semibold text-white">
-              <Expand className="h-3 w-3" />
-              <span>ขยายรูป</span>
-            </span>
-          </button>
-        )}
-
-        {/* Hero Dish Card */}
-        <section className="space-y-3 rounded-[18px] border border-border-subtle bg-surface p-4">
-          <div className="flex items-baseline justify-between gap-3">
-            <input
-              type="text"
-              value={draft.menu_name}
-              onChange={(e) =>
-                setDraft((prev) => ({ ...prev, menu_name: e.target.value }))
-              }
-              aria-label="ชื่อเมนู"
-              className="w-full bg-transparent text-base font-bold text-ink-primary outline-none focus:underline"
-            />
-            <div className="flex shrink-0 items-baseline gap-1">
-              <input
-                type="number"
-                min={0}
-                value={draft.kcal}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    kcal: Math.max(0, Number(e.target.value) || 0),
-                  }))
-                }
-                aria-label="แคลอรี่"
-                className="tnum w-16 bg-transparent text-right text-xl font-bold text-ink-primary outline-none"
-              />
-              <span className="text-xs text-ink-muted">kcal</span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 text-xs font-semibold">
-            <label className="flex items-center gap-1 text-teal">
-              <span>โปรตีน</span>
-              <input
-                type="number"
-                step="0.5"
-                min={0}
-                value={draft.protein_g}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    protein_g: Math.max(0, Number(e.target.value) || 0),
-                  }))
-                }
-                className="tnum w-12 rounded bg-surface-elevated px-1.5 py-0.5 text-right text-ink-primary outline-none"
-              />
-              <span className="text-ink-muted">g</span>
-            </label>
-            <label className="flex items-center gap-1 text-amber">
-              <span>คาร์บ</span>
-              <input
-                type="number"
-                step="0.5"
-                min={0}
-                value={draft.carb_g}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    carb_g: Math.max(0, Number(e.target.value) || 0),
-                  }))
-                }
-                className="tnum w-12 rounded bg-surface-elevated px-1.5 py-0.5 text-right text-ink-primary outline-none"
-              />
-              <span className="text-ink-muted">g</span>
-            </label>
-            <label className="flex items-center gap-1 text-rose">
-              <span>ไขมัน</span>
-              <input
-                type="number"
-                step="0.5"
-                min={0}
-                value={draft.fat_g}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    fat_g: Math.max(0, Number(e.target.value) || 0),
-                  }))
-                }
-                className="tnum w-12 rounded bg-surface-elevated px-1.5 py-0.5 text-right text-ink-primary outline-none"
-              />
-              <span className="text-ink-muted">g</span>
-            </label>
-          </div>
-
-          {/* Multiplier Chips */}
-          <div className="grid grid-cols-3 gap-1.5 pt-1">
-            {MULTIPLIERS.map((m) => {
-              const active = multiplier === m.value;
-              return (
-                <button
-                  key={m.value}
-                  type="button"
-                  onClick={() => handleMultiplier(m.value)}
-                  className={`tnum h-9 rounded-[10px] text-xs transition-colors ${
-                    active
-                      ? "bg-accent font-bold text-on-accent"
-                      : "bg-surface-elevated font-semibold text-ink-secondary hover:text-ink-primary"
-                  }`}
-                >
-                  {m.label}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* AI Visual Explanation Paragraph */}
-        {!useBuffetPreset && draft.ai_explanation && (
-          <section className="space-y-1.5 rounded-[14px] border border-border-subtle bg-surface p-3.5">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-ink-primary">
-              <Sparkles className="h-3.5 w-3.5 text-teal" />
-              <span>AI อธิบายสิ่งที่เห็น</span>
-            </div>
-            <p className="text-xs leading-relaxed text-ink-secondary">
-              {draft.ai_explanation}
-            </p>
-          </section>
-        )}
-
-        {/* Fix with AI Panel */}
-        {!useBuffetPreset && (
-          <section className="space-y-2 rounded-[14px] border border-border-accent bg-surface p-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-ink-primary">
-                แก้ไขผลวิเคราะห์ด้วย AI
-              </span>
-              {freeFixToken ? (
-                <span className="rounded-full bg-teal-soft px-2 py-0.5 text-[10px] font-semibold text-teal">
-                  ฟรี 1 ครั้ง
-                </span>
-              ) : (
-                <span className="rounded-full bg-surface-elevated px-2 py-0.5 text-[10px] font-semibold text-ink-muted">
-                  ใช้โควตา AI
-                </span>
-              )}
-            </div>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={fixInstruction}
-                onChange={(e) => setFixInstruction(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    void handleFixWithAi();
-                  }
-                }}
-                placeholder="เช่น ข้าวครึ่งจาน ไม่กินหนังไก่ เพิ่มไข่ต้ม 1 ฟอง"
-                className="h-9 min-w-0 flex-1 rounded-[10px] border border-border-subtle bg-surface-elevated px-3 text-xs text-ink-primary placeholder:text-ink-muted outline-none focus:border-border-accent"
-              />
-              <button
-                type="button"
-                disabled={fixing || !fixInstruction.trim()}
-                onClick={handleFixWithAi}
-                className="h-9 shrink-0 rounded-[10px] bg-accent px-3 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:opacity-45"
-              >
-                {fixing ? "กำลังแก้..." : "ให้ AI แก้"}
-              </button>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              {fixFeedback ? (
-                <p role="status" aria-live="polite" className="text-[11px] text-ink-secondary">
-                  {fixFeedback}
-                </p>
-              ) : (
-                <span />
-              )}
-              {previousDraft && (
-                <button
-                  type="button"
-                  onClick={handleUndoFix}
-                  className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-ink-secondary hover:text-ink-primary"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  <span>ย้อนกลับ</span>
-                </button>
-              )}
-            </div>
-          </section>
-        )}
-
-        {/* Free-Form Breakdown Ingredient Editor (Auto-Sum) */}
-        <section className="pt-1">
-          <div className="mb-2 flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-bold text-ink-primary">
-                แยกส่วนประกอบ (Auto-Sum)
-              </h2>
-              <p className="text-[10px] text-ink-muted">
-                แก้ชื่อ/แคลอรี่ หรือเพิ่มวัตถุดิบใหม่ — ยอดรวมด้านบนจะคำนวณให้อัตโนมัติ
-              </p>
-            </div>
             <button
               type="button"
-              onClick={() => {
-                setEditingIndex(null);
-                setEditRowValues(null);
-                setAddingIngredient((v) => !v);
-              }}
-              className="flex shrink-0 items-center gap-1 rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-[11px] font-semibold text-ink-primary hover:border-border-accent"
+              onClick={onBack}
+              aria-label="ปิดหน้าต่าง"
+              className="hidden rounded-lg p-1 text-ink-muted hover:text-ink-primary md:inline-flex"
             >
-              <Plus className="h-3.5 w-3.5" />
-              <span>เพิ่มวัตถุดิบ</span>
+              <X className="h-5 w-5" />
             </button>
           </div>
+        </header>
 
-          {lastBreakdownChange && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-teal/40 bg-teal-soft/50 px-3 py-2 text-[11px]"
+        {/* Scrollable Block/Grid Body (prevents Flexbox shrinking of image & cards) */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 md:px-6">
+          {hasImage ? (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-6">
+              <div className="space-y-4 lg:sticky lg:top-0">
+                {imageBanner}
+                {aiExplanationCard}
+                {timeAndMetaCard}
+              </div>
+              <div className="min-w-0 space-y-4">
+                {heroDishCard}
+                {fixWithAiCard}
+                {ingredientEditorSection}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {heroDishCard}
+              {aiExplanationCard}
+              {fixWithAiCard}
+              {ingredientEditorSection}
+              {timeAndMetaCard}
+            </div>
+          )}
+        </div>
+
+        {/* Fixed Footer (guarantees full h-12 button height) */}
+        <footer className="shrink-0 space-y-2 border-t border-border-subtle/70 bg-canvas px-4 pb-6 pt-3 md:bg-surface md:px-6 md:py-4">
+          {error && (
+            <p
+              role="alert"
+              className="rounded-xl border border-rose/40 bg-rose-soft px-3 py-2 text-xs text-rose"
             >
-              <span className="tnum font-semibold text-teal">
-                {lastBreakdownChange.message}
-              </span>
-              <button
-                type="button"
-                onClick={handleUndoBreakdownChange}
-                className="flex shrink-0 items-center gap-1 font-bold text-ink-primary hover:underline"
-              >
-                <RotateCcw className="h-3 w-3" />
-                <span>ย้อนกลับ</span>
-              </button>
-            </div>
-          )}
-
-          {addingIngredient && (
-            <IngredientFormCard
-              mode="add"
-              values={newIngredient}
-              onChange={setNewIngredient}
-              liveSummary={computeLiveSummary([
-                ...draft.breakdown,
-                toBreakdownItem(newIngredient),
-              ])}
-              onCancel={() => setAddingIngredient(false)}
-              onSubmit={handleAddIngredient}
-            />
-          )}
-
-          {draft.breakdown.length > 0 && (
-            <div className="divide-y divide-border-subtle border-y border-border-subtle">
-              {draft.breakdown.map((b, i) =>
-                editingIndex === i && editRowValues ? (
-                  <div key={`edit-${i}`} className="py-2">
-                    <IngredientFormCard
-                      mode="edit"
-                      originalName={b.item}
-                      values={editRowValues}
-                      onChange={setEditRowValues}
-                      liveSummary={computeLiveSummary(
-                        draft.breakdown.map((row, idx) =>
-                          idx === i ? toBreakdownItem(editRowValues) : row
-                        )
-                      )}
-                      onCancel={() => {
-                        setEditingIndex(null);
-                        setEditRowValues(null);
-                      }}
-                      onSubmit={saveEditRow}
-                    />
-                  </div>
-                ) : (
-                  <div
-                    key={`${b.item}-${i}`}
-                    className="flex items-center justify-between gap-2 py-2.5"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => startEditRow(i)}
-                      className="min-w-0 flex-1 text-left"
-                    >
-                      <div className="flex items-center gap-1.5">
-                        <span className="truncate text-[13px] font-semibold text-ink-primary">
-                          {b.item}
-                        </span>
-                        {rowStatuses[i] === "added" && (
-                          <span className="shrink-0 rounded-full bg-teal-soft px-2 py-0.5 text-[9px] font-semibold text-teal">
-                            เพิ่มใหม่
-                          </span>
-                        )}
-                        {rowStatuses[i] === "edited" && (
-                          <span className="shrink-0 rounded-full bg-amber-soft px-2 py-0.5 text-[9px] font-semibold text-amber">
-                            แก้ไขแล้ว
-                          </span>
-                        )}
-                      </div>
-                      <p className="tnum text-[11px] text-ink-muted">
-                        {b.portion} · P{b.protein_g} · C{b.carb_g} · F{b.fat_g}
-                      </p>
-                    </button>
-                    <span className="tnum shrink-0 text-[13px] font-bold text-ink-primary">
-                      {b.kcal} kcal
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => startEditRow(i)}
-                      aria-label="แก้ไขวัตถุดิบ"
-                      className="p-1 text-ink-muted hover:text-ink-primary"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => deleteBreakdownRow(i)}
-                      aria-label="ลบวัตถุดิบ"
-                      className="p-1 text-ink-muted hover:text-rose"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                )
-              )}
-            </div>
-          )}
-        </section>
-
-        {/* Time & Date Source Clarity + Buffet Switch Strip */}
-        <section className="space-y-3 rounded-[14px] border border-border-subtle bg-surface p-3.5">
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-ink-secondary">
-                วัน-เวลาที่กิน
-              </span>
-              <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${dateSourceMeta.badgeClass}`}
-              >
-                {dateSourceMeta.label}
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <input
-                type="datetime-local"
-                value={eatenLocal}
-                onChange={(e) => {
-                  setEatenLocal(e.target.value);
-                  setEatenAtSource("manual");
-                }}
-                className="tnum flex-1 rounded-lg border border-border-subtle bg-surface-elevated px-2.5 py-1.5 text-xs font-semibold text-ink-primary outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => handleToggleBuffetPreset(!useBuffetPreset)}
-                className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                  useBuffetPreset
-                    ? "bg-amber-soft text-amber"
-                    : "bg-surface-elevated text-ink-secondary"
-                }`}
-              >
-                {useBuffetPreset ? "Buffet Preset ✓" : "สลับเป็น Buffet"}
-              </button>
-            </div>
-            <p className="text-[10px] text-ink-muted">
-              {dateSourceMeta.description}
+              {error}
             </p>
-            <div className="flex flex-wrap gap-1.5">
-              {fromExif && eatenAtSource !== "image_exif" && (
-                <button
-                  type="button"
-                  onClick={handleRestoreExifTime}
-                  className="rounded-full border border-border-subtle bg-surface-elevated px-2.5 py-1 text-[10px] font-semibold text-ink-primary hover:border-border-accent"
-                >
-                  ใช้เวลาจากรูป (EXIF)
-                </button>
-              )}
-              {selectedDateKey && selectedDateIso && fromExif && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEatenLocal(toBkkDatetimeLocalValue(selectedDateIso));
-                    setEatenAtSource("manual");
-                  }}
-                  className="rounded-full border border-amber/50 bg-amber-soft px-2.5 py-1 text-[10px] font-semibold text-amber hover:opacity-90"
-                >
-                  ใช้วันที่เลือก ({formatThaiShortDate(selectedDateKey)})
-                </button>
-              )}
-              {eatenAtSource !== "upload_now" && (
-                <button
-                  type="button"
-                  onClick={handleUseNowTime}
-                  className="rounded-full border border-border-subtle bg-surface-elevated px-2.5 py-1 text-[10px] font-semibold text-ink-secondary hover:text-ink-primary"
-                >
-                  ใช้เวลาปัจจุบัน
-                </button>
-              )}
-            </div>
-          </div>
+          )}
 
-          <label className="flex cursor-pointer items-center justify-between border-t border-border-subtle pt-2.5 text-xs">
-            <span className="text-ink-secondary">
-              ปักดาวเป็นเมนูกินบ่อย (Quick Add)
-            </span>
-            <input
-              type="checkbox"
-              checked={isFavorite}
-              onChange={(e) => setIsFavorite(e.target.checked)}
-              className="h-4 w-4 accent-[var(--accent-primary)]"
-            />
-          </label>
-        </section>
-
-        {error && (
-          <p
-            role="alert"
-            className="rounded-xl border border-rose/40 bg-rose-soft px-3 py-2 text-xs text-rose"
+          <button
+            type="button"
+            disabled={saving}
+            onClick={handleConfirmSave}
+            className="h-12 w-full shrink-0 rounded-xl bg-accent text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:opacity-50"
           >
-            {error}
-          </p>
-        )}
-
-        <button
-          type="button"
-          disabled={saving}
-          onClick={handleConfirmSave}
-          className="mt-auto h-12 w-full rounded-xl bg-accent text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:opacity-50"
-        >
-          {saving ? "กำลังบันทึก…" : "ยืนยันและบันทึกรายการ"}
-        </button>
+            {saving ? "กำลังบันทึก…" : "ยืนยันและบันทึกรายการ"}
+          </button>
+        </footer>
       </div>
 
       {/* Full-screen Image Lightbox */}
