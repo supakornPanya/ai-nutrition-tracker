@@ -44,6 +44,7 @@ type HistoryTab = "calendar" | "list";
 interface HistorySearchViewProps {
   initialTab?: HistoryTab;
   todayKey?: string;
+  isAdmin?: boolean;
 }
 
 const SOURCE_LABEL: Record<FoodSource, string> = {
@@ -121,6 +122,7 @@ function getStatusCellClass(status: DayCalorieStatus): string {
 export function HistorySearchView({
   initialTab = "calendar",
   todayKey: todayKeyProp,
+  isAdmin = false,
 }: HistorySearchViewProps) {
   const todayKey = todayKeyProp ?? toBangkokDateKey(new Date());
   const currentMonthKey = todayKey.slice(0, 7);
@@ -379,7 +381,7 @@ export function HistorySearchView({
   );
 
   return (
-    <AppShell>
+    <AppShell isAdmin={isAdmin}>
       {/* Top Workspace Header: Title + Search + Segmented Tabs */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
         <header className="flex h-9 items-center justify-between gap-3 lg:justify-start">

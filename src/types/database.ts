@@ -82,3 +82,19 @@ export interface QuotaReservationResult {
   remaining: number;
   global_exceeded?: boolean;
 }
+
+export type AdminAuditAction =
+  | "role_change"
+  | "quota_reset"
+  | "cleanup_tokens";
+
+export interface AdminAuditLog {
+  id: string;
+  admin_user_id: string;
+  admin_email: string;
+  action: AdminAuditAction;
+  target_user_id: string | null;
+  target_email: string | null;
+  details: Record<string, unknown> | null;
+  created_at: string;
+}

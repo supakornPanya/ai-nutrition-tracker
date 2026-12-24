@@ -10,11 +10,13 @@ import type { BodyMetric } from "@/types/database";
 interface BodyMetricsViewProps {
   todayKey: string;
   initialMetrics: BodyMetric[];
+  isAdmin?: boolean;
 }
 
 export function BodyMetricsView({
   todayKey,
   initialMetrics,
+  isAdmin = false,
 }: BodyMetricsViewProps) {
   const [metrics, setMetrics] = useState<BodyMetric[]>(initialMetrics);
   const [recordedDate, setRecordedDate] = useState(todayKey);
@@ -108,7 +110,7 @@ export function BodyMetricsView({
   }
 
   return (
-    <AppShell>
+    <AppShell isAdmin={isAdmin}>
       {/* Header */}
       <header className="flex h-9 items-center justify-between">
         <h1 className="text-lg font-bold text-ink-primary lg:text-[22px]">

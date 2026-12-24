@@ -25,10 +25,17 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
   const params = await searchParams;
   const initialTab = params.tab === "list" ? "list" : "calendar";
 
+  const { data: profile } = await supabase
+    .from("user_profiles")
+    .select("role")
+    .eq("user_id", user.id)
+    .maybeSingle<{ role: string }>();
+
   return (
     <HistorySearchView
       initialTab={initialTab}
       todayKey={toBangkokDateKey(new Date())}
+      isAdmin={profile?.role === "admin"}
     />
   );
 }

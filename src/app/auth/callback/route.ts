@@ -33,23 +33,50 @@ export async function GET(request: Request) {
     const adminClient = createAdminClient();
     const adminEmail = getAdminEmail();
     const userEmail = user.email?.trim().toLowerCase() ?? "";
-    const targetRole =
-      adminEmail && userEmail === adminEmail ? "admin" : "user";
+    const isPrimaryAdmin = Boolean(adminEmail && userEmail === adminEmail);
 
     if (adminClient) {
-      const { error: syncError } = await adminClient
+      const { data: existingProfile, error: readError } = await adminClient
         .from("user_profiles")
-        .upsert(
-          {
+        .select("user_id, role")
+        .eq("user_id", user.id)
+        .maybeSingle<{ user_id: string; role: string }>();
+
+      if (readError) {
+        console.error("Failed to read user profile role:", readError.message);
+      } else if (!existingProfile) {
+        const { error: insertError } = await adminClient
+          .from("user_profiles")
+          .insert({
             user_id: user.id,
             email: user.email ?? "",
-            role: targetRole,
-          },
-          { onConflict: "user_id" }
-        );
+            role: isPrimaryAdmin ? "admin" : "user",
+          });
 
-      if (syncError) {
-        console.error("Failed to sync user profile role:", syncError.message);
+        if (insertError) {
+          console.error(
+            "Failed to create user profile:",
+            insertError.message
+          );
+        }
+      } else {
+        const updatePayload: { email: string; role?: "admin" } = {
+          email: user.email ?? "",
+        };
+        if (isPrimaryAdmin && existingProfile.role !== "admin") {
+          updatePayload.role = "admin";
+        }
+        const { error: updateError } = await adminClient
+          .from("user_profiles")
+          .update(updatePayload)
+          .eq("user_id", user.id);
+
+        if (updateError) {
+          console.error(
+            "Failed to sync user profile:",
+            updateError.message
+          );
+        }
       }
     } else {
       console.warn(

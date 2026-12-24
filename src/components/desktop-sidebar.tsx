@@ -6,6 +6,7 @@ import {
   Plus,
   Scale,
   Settings,
+  ShieldCheck,
   Utensils,
   X,
 } from "lucide-react";
@@ -18,6 +19,7 @@ import { useDesktopShortcuts } from "@/lib/use-desktop-shortcuts";
 interface DesktopSidebarProps {
   onAddClick?: () => void;
   quotaBadge?: { label: string; exhausted: boolean };
+  isAdmin?: boolean;
 }
 
 const SHORTCUTS = [
@@ -31,6 +33,7 @@ const SHORTCUTS = [
 export function DesktopSidebar({
   onAddClick,
   quotaBadge,
+  isAdmin = false,
 }: DesktopSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -163,6 +166,13 @@ export function DesktopSidebar({
               Settings,
               pathname.startsWith("/settings")
             )}
+            {isAdmin &&
+              navItem(
+                "/admin",
+                "Admin",
+                ShieldCheck,
+                pathname.startsWith("/admin")
+              )}
           </nav>
         </div>
 

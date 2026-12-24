@@ -19,17 +19,25 @@ export default async function BodyPage() {
     redirect("/login");
   }
 
-  const { data } = await supabase
-    .from("body_metrics")
-    .select("*")
-    .eq("user_id", user.id)
-    .order("recorded_date", { ascending: false })
-    .limit(60);
+  const [metricsRes, profileRes] = await Promise.all([
+    supabase
+      .from("body_metrics")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("recorded_date", { ascending: false })
+      .limit(60),
+    supabase
+      .from("user_profiles")
+      .select("role")
+      .eq("user_id", user.id)
+      .maybeSingle<{ role: string }>(),
+  ]);
 
   return (
     <BodyMetricsView
       todayKey={toBangkokDateKey(new Date())}
-      initialMetrics={(data ?? []) as BodyMetric[]}
+      initialMetrics={(metricsRes.data ?? []) as BodyMetric[]}
+      isAdmin={profileRes.data?.role === "admin"}
     />
   );
 }

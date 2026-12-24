@@ -1,6 +1,15 @@
 "use client";
 
-import { CheckCircle2, Download, KeyRound, PlugZap, Trash2 } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Download,
+  KeyRound,
+  PlugZap,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -311,7 +320,7 @@ export function SettingsView({
   const initialLetter = (email[0] ?? "M").toUpperCase();
 
   return (
-    <AppShell>
+    <AppShell isAdmin={initialProfile?.role === "admin"}>
       {/* Header */}
       <header className="flex h-9 items-center justify-between">
         <h1 className="text-lg font-bold text-ink-primary lg:text-[22px]">
@@ -348,6 +357,31 @@ export function SettingsView({
           </button>
         </form>
       </section>
+
+      {initialProfile?.role === "admin" && (
+        <Link
+          href="/admin"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-border-subtle bg-surface px-4 py-3.5 transition-colors hover:border-border-accent lg:px-5"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-ink-primary">
+              <ShieldCheck aria-hidden="true" className="h-[18px] w-[18px]" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[13px] font-bold text-ink-primary">
+                Admin Dashboard
+              </p>
+              <p className="text-[11px] text-ink-muted">
+                ดูภาพรวมระบบ โควตา AI จัดการผู้ใช้ และ Audit Log
+              </p>
+            </div>
+          </div>
+          <ArrowRight
+            aria-hidden="true"
+            className="h-4 w-4 shrink-0 text-ink-muted"
+          />
+        </Link>
+      )}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start lg:gap-8">
         {/* Left Column on Desktop: Macro Targets + Buffet + Theme */}
