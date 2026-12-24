@@ -261,6 +261,7 @@ const ICONS = {
   search: "M7 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm3.6-1.4L14 14",
   calendar: "M3 4h10a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm0 3h10M5 2v3m6-3v3",
   share: "M12 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM4 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm8 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5.8 7.1l4.4-1.7M5.8 8.9l4.4 3.2",
+  shield: "M8 1.5l5 2v4c0 3.2-2.2 5.6-5 6.8-2.8-1.2-5-3.6-5-6.8v-4l5-2z",
   google: "M13.5 8.1c0-.4 0-.8-.1-1.1H8v2.2h3.1a2.7 2.7 0 0 1-1.2 1.8v1.5h1.9c1.1-1 1.7-2.6 1.7-4.4z",
 };
 
@@ -2136,13 +2137,16 @@ function buildDesignSystemCommands() {
 // ---------------------------------------------------------------------------
 // 5B. Desktop Screens (1440x900) — Dark Mode (7 Screens) & Light Showcase (2)
 // ---------------------------------------------------------------------------
-function desktopSidebar(activeKey = "log") {
+function desktopSidebar(activeKey = "log", { showAdmin = false } = {}) {
   const navItems = [
     { key: "log", label: "บันทึก", icon: ICONS.bowl },
     { key: "history", label: "ประวัติ", icon: ICONS.calendar },
     { key: "body", label: "สัดส่วน", icon: ICONS.scale },
     { key: "settings", label: "ตั้งค่า", icon: ICONS.gear },
   ];
+  if (showAdmin || activeKey === "admin") {
+    navItems.push({ key: "admin", label: "Admin", icon: ICONS.shield });
+  }
 
   return vbox("DesktopSidebar", {
     width: 240,
@@ -2286,7 +2290,7 @@ function desktopSidebar(activeKey = "log") {
   ]);
 }
 
-function desktopShellFrame(name, x, y, activeKey, contentChildren, { gap = 24 } = {}) {
+function desktopShellFrame(name, x, y, activeKey, contentChildren, { gap = 24, showAdmin = false } = {}) {
   return {
     type: "frame",
     name,
@@ -2306,7 +2310,7 @@ function desktopShellFrame(name, x, y, activeKey, contentChildren, { gap = 24 } 
       clip: true,
     },
     children: [
-      desktopSidebar(activeKey),
+      desktopSidebar(activeKey, { showAdmin }),
       vbox("DesktopMain", {
         gap,
         padding: [34, 44, 32, 44],
@@ -3011,7 +3015,7 @@ function buildDesktop07Settings(x, y) {
   return desktopShellFrame("07 Settings (Desktop)", x, y, "settings", [
     hbox("SetHead", { mainAlign: "spaceBetween", crossAlign: "center", sizingH: "fill" }, [
       txt("ตั้งค่า", { size: 22, weight: 700, color: "text/primary" }),
-      badge("User · AI 2/3", { bg: "bg/surface-elevated", fg: "text/secondary", numeric: true }),
+      badge("Admin · Unlimited", { bg: "accent/teal-soft", fg: "accent/teal", numeric: true }),
     ]),
 
     // Account Banner
@@ -3021,13 +3025,27 @@ function buildDesktop07Settings(x, y) {
           txt("M", { size: 16, weight: 700, color: "text/primary" }),
         ]),
         vbox("AcctInfo", { gap: 2, sizingH: "hug" }, [
-          txt("user@macrolens.app", { size: 14, weight: 600, color: "text/primary" }),
-          txt("สิทธิ์ User · โควตาคีย์เซิร์ฟเวอร์ 3 ครั้ง/วัน (หรือใส่ BYOK ไม่จำกัด)", { size: 11, color: "text/muted" }),
+          txt("admin@macrolens.app", { size: 14, weight: 600, color: "text/primary" }),
+          txt("สิทธิ์ Admin · วิเคราะห์ AI ไม่จำกัด", { size: 11, color: "text/muted" }),
         ]),
       ]),
       hbox("SignOutBtn", { padding: [8, 16, 8, 16], fill: "bg/surface-elevated", stroke: "border/subtle", radius: 10, sizingH: "hug" }, [
         txt("ออกจากระบบ", { size: 12, weight: 600, color: "text/secondary" }),
       ]),
+    ]),
+
+    // Admin Dashboard Entry Card (visible to Admin only)
+    hbox("AdminEntryCard", { mainAlign: "spaceBetween", crossAlign: "center", padding: [12, 20, 12, 20], fill: "bg/surface", stroke: "border/subtle", radius: 16, sizingH: "fill" }, [
+      hbox("AdminEntryL", { gap: 12, crossAlign: "center", sizingH: "hug" }, [
+        hbox("ShieldBox", { width: 34, height: 34, fill: "accent/teal-soft", radius: 10, mainAlign: "center", crossAlign: "center", sizingH: "fixed", sizingV: "fixed" }, [
+          vec("ShieldIco", ICONS.shield, { width: 16, height: 16, stroke: "accent/teal", strokeWeight: 1.9 }),
+        ]),
+        vbox("AdminEntryTxt", { gap: 2, sizingH: "hug" }, [
+          txt("Admin Dashboard", { size: 13, weight: 700, color: "text/primary" }),
+          txt("ดูภาพรวมระบบ โควตา AI จัดการผู้ใช้ และ Audit Log", { size: 11, color: "text/muted" }),
+        ]),
+      ]),
+      txt("เปิดดู →", { size: 12, weight: 600, color: "text/secondary" }),
     ]),
 
     // 2-Column Settings Workspace
@@ -3104,7 +3122,278 @@ function buildDesktop07Settings(x, y) {
         ]),
       ]),
     ]),
+  ], { gap: 18, showAdmin: true });
+}
+
+function adminHeaderAndTabs(activeTab = "overview") {
+  const tabs = [
+    { key: "overview", label: "ภาพรวม & AI" },
+    { key: "users", label: "ผู้ใช้" },
+    { key: "system", label: "ระบบ & Audit Log" },
+  ];
+
+  return vbox("AdminTop", { gap: 16, sizingH: "fill" }, [
+    hbox("AdminHead", { mainAlign: "spaceBetween", crossAlign: "center", sizingH: "fill" }, [
+      hbox("AdminHeadL", { gap: 12, crossAlign: "center", sizingH: "hug" }, [
+        hbox("AdminShieldMark", {
+          width: 38,
+          height: 38,
+          fill: "bg/surface",
+          stroke: "border/subtle",
+          radius: 12,
+          mainAlign: "center",
+          crossAlign: "center",
+          sizingH: "fixed",
+          sizingV: "fixed",
+        }, [
+          vec("ShieldLogo", ICONS.shield, { width: 18, height: 18, stroke: "accent/teal", strokeWeight: 2 }),
+        ]),
+        vbox("AdminTitleBox", { gap: 1, sizingH: "hug" }, [
+          txt("Admin Dashboard", { size: 22, weight: 700, color: "text/primary" }),
+          txt("วันที่ระบบ (BKK): 2026-12-24", { size: 11, color: "text/muted", numeric: true }),
+        ]),
+      ]),
+      hbox("RefreshBtn", {
+        height: 36,
+        padding: [0, 14, 0, 14],
+        fill: "bg/surface",
+        stroke: "border/subtle",
+        radius: 10,
+        crossAlign: "center",
+        sizingH: "hug",
+        sizingV: "fixed",
+      }, [
+        txt("รีเฟรช", { size: 12, weight: 600, color: "text/secondary" }),
+      ]),
+    ]),
+
+    hbox("AdminTabBar", {
+      width: 500,
+      gap: 4,
+      padding: 4,
+      fill: "bg/surface",
+      stroke: "border/subtle",
+      radius: 12,
+      sizingH: "fixed",
+      sizingV: "hug",
+    }, tabs.map((t) => {
+      const isActive = t.key === activeTab;
+      return hbox(`AdminTab:${t.key}`, {
+        height: 34,
+        fill: isActive ? "accent/primary" : "none",
+        radius: 8,
+        mainAlign: "center",
+        crossAlign: "center",
+        sizingH: "fill",
+        sizingV: "fixed",
+      }, [
+        txt(t.label, {
+          size: 12,
+          weight: 600,
+          color: isActive ? "text/on-accent" : "text/secondary",
+        }),
+      ]);
+    })),
   ]);
+}
+
+function buildDesktop08AdminOverview(x, y, name = "08 Admin — Overview & AI (Desktop)") {
+  const trendBars = [
+    { d: "11/12", v: 18 }, { d: "12/12", v: 26 }, { d: "13/12", v: 12 }, { d: "14/12", v: 34 },
+    { d: "15/12", v: 22 }, { d: "16/12", v: 40 }, { d: "17/12", v: 28 }, { d: "18/12", v: 31 },
+    { d: "19/12", v: 16 }, { d: "20/12", v: 36 }, { d: "21/12", v: 29 }, { d: "22/12", v: 38 },
+    { d: "23/12", v: 24 }, { d: "24/12", v: 42 },
+  ];
+  const maxVal = 42;
+
+  const sources = [
+    { label: "Photo AI", count: "1,420 (41.5%)", pct: 41.5, color: "accent/teal" },
+    { label: "บาร์โค้ด", count: "680 (19.9%)", pct: 19.9, color: "accent/amber" },
+    { label: "ฉลาก AI", count: "210 (6.1%)", pct: 6.1, color: "accent/rose" },
+    { label: "Text AI", count: "540 (15.8%)", pct: 15.8, color: "text/primary" },
+    { label: "Manual", count: "390 (11.4%)", pct: 11.4, color: "text/secondary" },
+    { label: "Quick Add", count: "180 (5.3%)", pct: 5.3, color: "text/muted" },
+  ];
+
+  return desktopShellFrame(name, x, y, "admin", [
+    adminHeaderAndTabs("overview"),
+
+    // 4 KPI Cards
+    hbox("AdminKpis", { gap: 16, sizingH: "fill" }, [
+      vbox("KpiUsers", { gap: 6, padding: 18, fill: "bg/surface", stroke: "border/subtle", radius: 16, sizingH: "fill" }, [
+        txt("ผู้ใช้ทั้งหมด", { size: 11, weight: 500, color: "text/muted" }),
+        txt("128", { size: 28, weight: 700, numeric: true, color: "text/primary" }),
+      ]),
+      vbox("KpiActive", { gap: 6, padding: 18, fill: "bg/surface", stroke: "border/subtle", radius: 16, sizingH: "fill" }, [
+        txt("Active 7 วัน", { size: 11, weight: 500, color: "text/muted" }),
+        txt("46", { size: 28, weight: 700, numeric: true, color: "text/primary" }),
+      ]),
+      vbox("KpiAiToday", { gap: 8, padding: 18, fill: "bg/surface", stroke: "border/subtle", radius: 16, sizingH: "fill" }, [
+        txt("Server AI วันนี้", { size: 11, weight: 500, color: "text/muted" }),
+        hbox("KpiAiNum", { gap: 4, crossAlign: "max", sizingH: "hug" }, [
+          txt("42", { size: 28, weight: 700, numeric: true, color: "text/primary" }),
+          txt("/ 100", { size: 13, weight: 500, numeric: true, color: "text/muted" }),
+        ]),
+        hbox("CapTrack", { height: 6, fill: "bg/surface-elevated", radius: 99, sizingH: "fill", sizingV: "fixed", clip: true }, [
+          rect("CapFill", { width: 100, height: 6, fill: "accent/teal", radius: 99 }),
+        ]),
+      ]),
+      vbox("KpiLogs", { gap: 6, padding: 18, fill: "bg/surface", stroke: "border/subtle", radius: 16, sizingH: "fill" }, [
+        txt("มื้ออาหารทั้งหมด", { size: 11, weight: 500, color: "text/muted" }),
+        txt("3,420", { size: 28, weight: 700, numeric: true, color: "text/primary" }),
+      ]),
+    ]),
+
+    // 2-Column Body: 14-day AI Chart | Sources + Storage
+    hbox("AdminOvGrid", { gap: 24, crossAlign: "min", sizingH: "fill" }, [
+      vbox("TrendCard", { width: 640, gap: 18, padding: 22, fill: "bg/surface", stroke: "border/subtle", radius: 16, sizingH: "fixed" }, [
+        hbox("TrendHead", { mainAlign: "spaceBetween", crossAlign: "center", sizingH: "fill" }, [
+          vbox("TrendT", { gap: 2, sizingH: "hug" }, [
+            txt("ยอดใช้ Server AI ย้อนหลัง 14 วัน", { size: 15, weight: 700, color: "text/primary" }),
+            txt("Global Daily Cap: 100 ครั้ง/วัน", { size: 11, color: "text/muted", numeric: true }),
+          ]),
+          badge("วันนี้ 42%", { bg: "bg/surface-elevated", fg: "text/secondary", numeric: true }),
+        ]),
+        hbox("TrendBars", { height: 220, gap: 8, crossAlign: "max", sizingH: "fill", sizingV: "fixed" }, trendBars.map((pt, idx) => {
+          const isToday = idx === trendBars.length - 1;
+          const barH = Math.max(12, Math.round((pt.v / maxVal) * 165));
+          return vbox(`BarCol:${pt.d}`, { gap: 6, mainAlign: "max", crossAlign: "center", sizingH: "fill", sizingV: "fill" }, [
+            txt(String(pt.v), { size: 9, color: "text/muted", numeric: true }),
+            rect(`Bar:${pt.d}`, { width: 26, height: barH, fill: isToday ? "accent/teal" : "accent/primary", radius: 5, opacity: isToday ? 1 : 0.72 }),
+            txt(pt.d, { size: 9, weight: isToday ? 700 : 400, color: isToday ? "text/primary" : "text/muted", numeric: true }),
+          ]);
+        })),
+      ]),
+
+      vbox("AdminOvRight", { gap: 16, sizingH: "fill" }, [
+        vbox("SourceCard", { gap: 12, padding: 20, fill: "bg/surface", stroke: "border/subtle", radius: 16 }, [
+          txt("สัดส่วนช่องทางบันทึกอาหาร", { size: 14, weight: 700, color: "text/primary" }),
+          ...sources.map((s) => vbox(`Src:${s.label}`, { gap: 5, sizingH: "fill" }, [
+            hbox(`SrcRow:${s.label}`, { mainAlign: "spaceBetween", sizingH: "fill" }, [
+              txt(s.label, { size: 12, weight: 500, color: "text/secondary" }),
+              txt(s.count, { size: 12, weight: 600, numeric: true, color: "text/primary" }),
+            ]),
+            hbox(`SrcTrack:${s.label}`, { height: 6, fill: "bg/surface-elevated", radius: 99, sizingH: "fill", sizingV: "fixed", clip: true }, [
+              rect(`SrcFill:${s.label}`, { width: Math.max(18, Math.round(s.pct * 3.8)), height: 6, fill: s.color, radius: 99 }),
+            ]),
+          ])),
+        ]),
+
+        hbox("StorageCard", { mainAlign: "spaceBetween", crossAlign: "center", padding: 18, fill: "bg/surface", stroke: "border/subtle", radius: 16, sizingH: "fill" }, [
+          vbox("StorL", { gap: 2, sizingH: "hug" }, [
+            txt("Storage: food-images", { size: 13, weight: 700, color: "text/primary" }),
+            txt("1,180 ไฟล์", { size: 11, color: "text/muted", numeric: true }),
+          ]),
+          txt("118.40 MB", { size: 18, weight: 700, numeric: true, color: "text/primary" }),
+        ]),
+      ]),
+    ]),
+  ], { gap: 20, showAdmin: true });
+}
+
+function buildDesktop09AdminUsers(x, y, name = "09 Admin — Users & Audit (Desktop)") {
+  const users = [
+    { email: "admin@macrolens.app", sub: "Primary Admin · สมัคร 1 พ.ย.", role: "ADMIN", roleBg: "accent/teal-soft", roleFg: "accent/teal", quota: "ไม่จำกัด", byok: "OPENAI", logs: "214 มื้อ · 96 รูป (9.8 MB)", locked: true },
+    { email: "co-admin@macrolens.app", sub: "สมัคร 10 พ.ย.", role: "ADMIN", roleBg: "accent/teal-soft", roleFg: "accent/teal", quota: "ไม่จำกัด", byok: "GEMINI", logs: "88 มื้อ · 41 รูป (4.1 MB)", locked: false },
+    { email: "supakorn@example.com", sub: "สมัคร 15 พ.ย.", role: "USER", roleBg: "bg/surface-elevated", roleFg: "text/secondary", quota: "2/3", byok: "OPENAI", logs: "142 มื้อ · 64 รูป (6.4 MB)", locked: false },
+    { email: "alice.k@example.com", sub: "สมัคร 20 พ.ย.", role: "USER", roleBg: "bg/surface-elevated", roleFg: "text/secondary", quota: "3/3", byok: "—", logs: "39 มื้อ · 12 รูป (1.2 MB)", locked: false },
+  ];
+
+  const audits = [
+    { action: "รีเซ็ตโควตา", actor: "โดย admin@macrolens.app → alice.k@example.com", time: "24 ธ.ค. · 14:22" },
+    { action: "เปลี่ยน Role", actor: "โดย admin@macrolens.app → co-admin@macrolens.app (user → admin)", time: "24 ธ.ค. · 11:05" },
+    { action: "ล้าง Token หมดอายุ", actor: "โดย admin@macrolens.app · ลบ 14 รายการ", time: "23 ธ.ค. · 23:40" },
+  ];
+
+  return desktopShellFrame(name, x, y, "admin", [
+    adminHeaderAndTabs("users"),
+
+    // Search + Filter Chips
+    hbox("UsersToolbar", { mainAlign: "spaceBetween", crossAlign: "center", sizingH: "fill" }, [
+      hbox("UsersSearch", { gap: 8, sizingH: "hug", crossAlign: "center" }, [
+        hbox("SearchInput", { width: 320, height: 38, padding: [0, 12, 0, 12], fill: "bg/surface", stroke: "border/subtle", radius: 10, gap: 8, crossAlign: "center", sizingH: "fixed", sizingV: "fixed" }, [
+          vec("SrchIco", ICONS.search, { width: 14, height: 14, stroke: "text/muted", strokeWeight: 1.8 }),
+          txt("ค้นหาอีเมลผู้ใช้...", { size: 12, color: "text/muted" }),
+        ]),
+        hbox("SrchBtn", { height: 38, padding: [0, 14, 0, 14], fill: "bg/surface-elevated", radius: 10, crossAlign: "center", sizingH: "hug", sizingV: "fixed" }, [
+          txt("ค้นหา", { size: 12, weight: 600, color: "text/primary" }),
+        ]),
+      ]),
+      hbox("RoleChips", { gap: 6, sizingH: "hug" }, [
+        badge("ทั้งหมด", { bg: "accent/primary", fg: "text/on-accent", size: 11 }),
+        badge("Admin", { bg: "bg/surface", fg: "text/secondary", stroke: "border/subtle", size: 11 }),
+        badge("User", { bg: "bg/surface", fg: "text/secondary", stroke: "border/subtle", size: 11 }),
+      ]),
+    ]),
+
+    // Users Table
+    vbox("UsersTable", { gap: 0, fill: "bg/surface", stroke: "border/subtle", radius: 16, clip: true }, [
+      hbox("TblHead", { padding: [10, 18, 10, 18], fill: "bg/surface-elevated", sizingH: "fill" }, [
+        txt("ผู้ใช้", { size: 11, weight: 600, color: "text/muted", width: 280 }),
+        txt("Role", { size: 11, weight: 600, color: "text/muted", width: 90 }),
+        txt("โควตาวันนี้", { size: 11, weight: 600, color: "text/muted", width: 100 }),
+        txt("BYOK", { size: 11, weight: 600, color: "text/muted", width: 95 }),
+        txt("มื้อ / รูป", { size: 11, weight: 600, color: "text/muted", width: 195 }),
+        txt("จัดการ", { size: 11, weight: 600, color: "text/muted", align: "right", sizingH: "fill" }),
+      ]),
+      ...users.map((u, idx) => hbox(`URow:${idx}`, {
+        padding: [13, 18, 13, 18],
+        stroke: idx < users.length - 1 ? "border/subtle" : undefined,
+        crossAlign: "center",
+        sizingH: "fill",
+      }, [
+        vbox(`UInfo:${idx}`, { gap: 2, width: 280, sizingH: "fixed" }, [
+          txt(u.email, { size: 12, weight: 600, color: "text/primary" }),
+          txt(u.sub, { size: 10, color: "text/muted" }),
+        ]),
+        hbox(`URole:${idx}`, { width: 90, sizingH: "fixed" }, [
+          badge(u.role, { bg: u.roleBg, fg: u.roleFg, size: 10 }),
+        ]),
+        txt(u.quota, { size: 12, weight: 600, numeric: true, color: "text/primary", width: 100 }),
+        hbox(`UByok:${idx}`, { width: 95, sizingH: "fixed" }, [
+          u.byok === "—"
+            ? txt("—", { size: 12, color: "text/muted" })
+            : badge(u.byok, { bg: "bg/surface-elevated", fg: "text/secondary", size: 10 }),
+        ]),
+        txt(u.logs, { size: 11, numeric: true, color: "text/secondary", width: 195 }),
+        hbox(`UAct:${idx}`, { gap: 6, mainAlign: "max", sizingH: "fill" }, [
+          badge("ดู", { bg: "bg/canvas", fg: "text/secondary", stroke: "border/subtle", size: 10 }),
+          badge("รีเซ็ต", { bg: "bg/canvas", fg: u.role === "ADMIN" ? "text/muted" : "text/secondary", stroke: "border/subtle", size: 10 }),
+          badge(u.role === "ADMIN" ? "ลดเป็น User" : "ตั้ง Admin", { bg: "bg/canvas", fg: u.locked ? "text/muted" : "text/secondary", stroke: "border/subtle", size: 10 }),
+        ]),
+      ])),
+    ]),
+
+    // Bottom Split: Maintenance + Audit Log Preview
+    hbox("AdminSysPreview", { gap: 18, crossAlign: "min", sizingH: "fill" }, [
+      vbox("MaintCard", { width: 340, gap: 12, padding: 18, fill: "bg/surface", stroke: "border/subtle", radius: 16, sizingH: "fixed" }, [
+        hbox("MaintHead", { mainAlign: "spaceBetween", crossAlign: "center", sizingH: "fill" }, [
+          txt("บำรุงรักษา Token", { size: 13, weight: 700, color: "text/primary" }),
+          badge("14 หมดอายุ", { bg: "bg/surface-elevated", fg: "text/primary", numeric: true, size: 10 }),
+        ]),
+        txt("ลบ nonce ที่หมดอายุใน consumed_fix_tokens", { size: 11, color: "text/muted" }),
+        button("ล้าง Token หมดอายุ", { variant: "primary", height: 36 }),
+      ]),
+
+      vbox("AuditCard", { gap: 0, fill: "bg/surface", stroke: "border/subtle", radius: 16, sizingH: "fill", clip: true }, [
+        hbox("AuditHead", { padding: [11, 18, 11, 18], fill: "bg/surface-elevated", sizingH: "fill" }, [
+          txt("Audit Log ล่าสุด (admin_audit_logs)", { size: 12, weight: 700, color: "text/primary" }),
+        ]),
+        ...audits.map((a, idx) => hbox(`AudRow:${idx}`, {
+          padding: [10, 18, 10, 18],
+          mainAlign: "spaceBetween",
+          crossAlign: "center",
+          sizingH: "fill",
+        }, [
+          hbox(`AudL:${idx}`, { gap: 8, crossAlign: "center", sizingH: "hug" }, [
+            badge(a.action, { bg: "bg/surface-elevated", fg: "text/primary", size: 10 }),
+            txt(a.actor, { size: 11, color: "text/secondary" }),
+          ]),
+          txt(a.time, { size: 10, numeric: true, color: "text/muted" }),
+        ])),
+      ]),
+    ]),
+  ], { gap: 18, showAdmin: true });
 }
 
 // ---------------------------------------------------------------------------
@@ -3178,7 +3467,7 @@ function main() {
   pass1.push({ command: "node.create", params: buildScreen09HistoryList(colX(2), 0, "09 History — List (Light)") });
   const lightEndIdx = pass1.length;
 
-  // Page 4: Desktop Screens (Dark Mode, 1440x900)
+    // Page 4: Desktop Screens (Dark Mode, 1440x900)
   pass1.push({ command: "page.add", params: { name: "04 — Desktop Screens (Dark Mode)" } });
   pass1.push({ command: "page.setBackground", params: { color: "#050506" } });
   const dColGap = 96;
@@ -3193,6 +3482,8 @@ function main() {
   pass1.push({ command: "node.create", params: buildDesktop05HistoryList(dColX(1), dRowY(1)) });
   pass1.push({ command: "node.create", params: buildDesktop06BodyMetrics(dColX(2), dRowY(1)) });
   pass1.push({ command: "node.create", params: buildDesktop07Settings(dColX(0), dRowY(2)) });
+  pass1.push({ command: "node.create", params: buildDesktop08AdminOverview(dColX(1), dRowY(2)) });
+  pass1.push({ command: "node.create", params: buildDesktop09AdminUsers(dColX(2), dRowY(2)) });
 
   // Page 5: Desktop Light Showcase (1440x900)
   pass1.push({ command: "page.add", params: { name: "05 — Desktop Light Showcase" } });
@@ -3200,6 +3491,7 @@ function main() {
   const dLightStartIdx = pass1.length;
   pass1.push({ command: "node.create", params: buildDesktop02DailyLog(dColX(0), 0, "02 Daily Food Log (Desktop Light)") });
   pass1.push({ command: "node.create", params: buildDesktop04HistoryCalendar(dColX(1), 0, "04 History — Calendar Split (Desktop Light)") });
+  pass1.push({ command: "node.create", params: buildDesktop08AdminOverview(dColX(2), 0, "08 Admin — Overview & AI (Desktop Light)") });
   const dLightEndIdx = pass1.length;
 
   fs.writeFileSync(TMP_PASS1, JSON.stringify(pass1, null, 2), "utf8");

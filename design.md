@@ -77,9 +77,20 @@
   - **Drag & Drop** และ **วางรูปจากคลิปบอร์ด (`Ctrl+V`)** ใน `AddFoodSheet`
   - คีย์ลัด: `N` (เพิ่มมื้ออาหาร), `← / →` (เปลี่ยนวันในหน้า `/`), `?` (เปิดคู่มือคีย์ลัด), `Esc` (ปิด Dialog) — ปิดอัตโนมัติขณะพิมพ์ในช่องกรอกข้อมูล, ใช้งาน IME ภาษาไทย (`isComposing`), หรือมี Modal เปิดอยู่
 - **FigCraft Pages ล่าสุด:**
-  - `04 — Desktop Screens (Dark Mode)` (7 หน้า 1440×900)
-  - `05 — Desktop Light Showcase` (2 หน้า 1440×900)
+  - `04 — Desktop Screens (Dark Mode)` (9 หน้า 1440×900 — เพิ่ม `08 Admin — Overview & AI` และ `09 Admin — Users & Audit`)
+  - `05 — Desktop Light Showcase` (3 หน้า 1440×900 — เพิ่ม `08 Admin — Overview & AI (Light)`)
   - Previews: `design/previews/overview-04-desktop-screens.png`, `design/previews/overview-05-desktop-light.png`, และ `design/previews/desktop/{dark,light}/`
+
+### 3.6 Admin Dashboard (`/admin`) & Audit Log
+- **RBAC Defense-in-Depth:**
+  - หน้า `/admin` (`getPageAdminContext()`): คืน **404 (`notFound()`)** สำหรับผู้ใช้ทั่วไป เพื่อไม่ให้เดา route ได้
+  - API `/api/admin/*` (`requireApiAdmin()`): คืน **403 (`FORBIDDEN`)** พร้อม sliding-window `checkRateLimit()`
+  - แก้ `src/app/auth/callback/route.ts` ให้ไม่ลดสิทธิ์ผู้ใช้ที่ถูกเลื่อนขั้นเป็น `admin` ใน DB กลับเป็น `user` เมื่อล็อกอินใหม่ และล็อกกฎ `canModifyUserRole()` กันลดสิทธิ์ตัวเองหรือ `ADMIN_EMAIL` หลัก
+- **ทางเข้าเฉพาะ Admin:** เมนู **`Admin`** (`ShieldCheck`) ใน `DesktopSidebar` และการ์ด **`Admin Dashboard →`** ใน `/settings` สำหรับมือถือ (คง `BottomNav` 5 ปุ่มเดิม)
+- **3 แท็บย่อย (`admin-dashboard-view.tsx`):**
+  1. **`ภาพรวม & AI`:** 4 KPI Cards, กราฟแท่งยอดใช้ Server AI ย้อนหลัง 14 วัน, สัดส่วนช่องทางบันทึกอาหาร 6 ช่องทาง, และสรุป Storage (`food-images`)
+  2. **`ผู้ใช้`:** ค้นหาอีเมล + Role Filter + Pagination, ปุ่ม `รีเซ็ตโควตา`, `เปลี่ยน Role` (มี Confirmation Modal), และ **`AdminUserDrawer`** ดูรายละเอียดมื้ออาหารล่าสุดพร้อมปุ่ม `"ดูรูป"` โหลดภาพ on-demand ผ่าน `/api/admin/food-logs/[id]/image`
+  3. **`ระบบ & Audit Log`:** ล้าง `consumed_fix_tokens` ที่หมดอายุ, สถานะ Server AI Providers & Global Cap, และประวัติการกระทำจาก `admin_audit_logs`
 
 ---
 
@@ -92,6 +103,7 @@
 | `003_table_grants.sql` | Explicit PostgreSQL `GRANT`s ให้ `authenticated` / `service_role` และ revoke สิทธิ์ตาราง sensitive (`user_ai_keys`, `system_ai_daily_usage`) |
 | `004_barcode_and_label_source.sql` | เพิ่มค่า `'barcode'` และ `'label_ai'` ใน constraint `food_logs.source` |
 | `005_consumed_fix_tokens.sql` | ตาราง `consumed_fix_tokens` (service_role only) เก็บ nonce ของ `freeFixToken` กัน replay ข้าม serverless instance |
+| `006_admin_audit_logs.sql` | ตาราง `admin_audit_logs` (service_role only) เก็บประวัติการทำงานของ Admin (`role_change`, `quota_reset`, `cleanup_tokens`) |
 
 ---
 
@@ -105,6 +117,7 @@ Bottom Nav 5 ปุ่ม: **`บันทึก (/)`** · **`ประวัต
 - `/weekly` — Redirect อัตโนมัติไป `/history` (กันลิงก์/บุ๊กมาร์กเก่า 404)
 - `/body` — บันทึกน้ำหนัก / % ไขมัน / Lean Mass + กราฟแนวโน้มน้ำหนัก 4 สัปดาห์ (`loading.tsx`)
 - `/settings` — ตั้งค่าเป้าหมาย, Multi-AI Provider/Model/BYOK, Test Connection, Theme, Export CSV/JSON (`loading.tsx`)
+- `/admin` — Admin Dashboard 3 แท็บ (เฉพาะ `role = 'admin'`, นอกนั้นคืน `404`) + `loading.tsx`
 
 ### API Routes (`src/app/api/`)
 - `GET/POST /api/food-logs` · `PATCH/DELETE /api/food-logs/[id]` · `GET /api/food-logs/[id]/image`
@@ -115,6 +128,7 @@ Bottom Nav 5 ปุ่ม: **`บันทึก (/)`** · **`ประวัต
 - `GET/PATCH /api/profile`
 - `GET/PUT/DELETE /api/ai-settings` · `POST /api/ai-settings/test`
 - `GET /api/export`
+- Admin (`role = 'admin'`, นอกนั้นคืน `403`): `GET /api/admin/overview` · `GET /api/admin/users` · `GET /api/admin/users/[userId]/logs` · `GET /api/admin/food-logs/[id]/image` · `PATCH /api/admin/users/[userId]/role` · `POST /api/admin/users/[userId]/reset-quota` · `POST /api/admin/maintenance/cleanup-tokens`
 
 ---
 
